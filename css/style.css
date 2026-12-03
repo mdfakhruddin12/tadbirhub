@@ -93,6 +93,7 @@ table.t tr:hover td { background: #fbfaff; }
 .notice { display: block; padding: 11px 14px; border-radius: 12px; background: var(--warnbg); color: #7a3e06; border: 1px solid #fde3b6; margin-bottom: 12px; font-size: 13px; }
 .notice.info { background: linear-gradient(100deg, #f3efff, #e9fbf7); color: #3b2f8f; border-color: #ddd3ff; }
 .notice .ic { margin-right: 4px; }
+.ppki-frame { width: 100%; height: calc(100vh - 190px); min-height: 560px; border: 1px solid var(--line, #e7e6f2); border-radius: var(--r); background: #fff; }
 .empty { padding: 34px; text-align: center; color: var(--mute); }
 
 /* timetable grid */

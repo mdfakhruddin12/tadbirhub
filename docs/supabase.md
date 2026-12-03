@@ -35,6 +35,15 @@ Tanpa Supabase, TadbirHub berjalan sebagai **demo tempatan**: akaun dan data han
 - **Kata laluan:** pentadbir tidak nampak kata laluan pengguna. Butang *Hantar pautan kata laluan* menghantar e-mel tetapan semula.
 - Dalam mod Supabase, pentadbir tidak mencipta akaun untuk orang lain. Guru mendaftar sendiri dengan kod sekolah.
 
+## Jadual PPKI
+
+- Migrasi `0002_ppki.sql`: jadual `ppki_data` (satu baris setiap sekolah) dan medan PPKI dalam `profiles`.
+- **Boleh buka:** Guru Besar / Pengetua, GPK Pendidikan Khas, guru yang ditanda PPKI.
+- **Boleh ubah:** Guru Besar / Pengetua, GPK Pendidikan Khas dan seorang **Penyelaras Jadual PPKI**. Guru PPKI lain hanya melihat.
+- **Urus pasukan:** GPK Pendidikan Khas (atau Guru Besar / Pengetua) dalam tab *Pasukan PPKI*, melalui fungsi `set_ppki_member`, `set_ppki_incharge` dan `clear_ppki_incharge`.
+- **Relief:** tandakan *Guru PPKI* dan *Kelas PPKI* dalam Data sekolah. Relief PPKI hanya diberi kepada guru PPKI, dan guru PPKI tidak diberi relief perdana.
+- **Data lama KP27:** buka Jadual PPKI sebagai GPK Pendidikan Khas atau Penyelaras, kemudian *Import Sandaran (JSON)* sekali.
+
 ## Had semasa (fasa 1)
 
 - `school_data` disimpan sebagai satu dokumen. Jika dua pentadbir mengubah data pada masa yang sama, simpanan terakhir menang. Muat semula laman untuk melihat perubahan orang lain, kerana tiada kemas kini masa nyata lagi.

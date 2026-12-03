@@ -1,4 +1,6 @@
 'use strict';
+/** For same-origin frames (ppki/ppki-sync.js): `let Auth` / `const Cloud` are not window properties. */
+window.TadbirHub = { get auth() { return Auth; }, get cloud() { return Cloud; } };
 /* Start-up: show login when there is no session, else load that school's data.
    With js/config.js filled in, accounts and data come from Supabase (js/cloud.js). */
 async function startApp() {

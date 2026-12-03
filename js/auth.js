@@ -18,6 +18,7 @@ const GPK_TITLES = {
   rendah: ['GPK Pentadbiran', 'GPK Hal Ehwal Murid', 'GPK Kokurikulum', 'GPK Pendidikan Khas', 'GPK Petang'],
   menengah: ['GPK Pentadbiran', 'GPK Hal Ehwal Murid', 'GPK Kokurikulum', 'GPK Tingkatan Enam', 'GPK Pendidikan Khas', 'GPK Petang'],
 };
+const PPKI_GPK = 'GPK Pendidikan Khas';
 const ketuaRole = type => (type === 'rendah' ? 'gb' : 'pengetua');
 const levelWord = type => (type === 'rendah' ? 'Tahun' : 'Tingkatan');
 
@@ -111,8 +112,10 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
     const d = db(), u = d.users.find(x => x.id === id); if (!u) fail('Pengguna tidak dijumpai.');
     requireKetua(u.schoolId);
     if ('pengurusJadual' in patch) fail('Guna butang Lantik / Tukar / Batal dalam kad Pengurus Jadual.');
+    if ('ppki' in patch || 'ppkiIncharge' in patch) fail('Guna kad Pasukan PPKI untuk menukar ahli atau penyelaras PPKI.');
     const after = { ...u, ...patch };
     if (after.role !== 'guru' && u.pengurusJadual) Object.assign(patch, pjStamp(false)); // only a Guru holds the post
+    if (u.ppkiIncharge && (after.role !== 'guru' || !after.active)) Object.assign(patch, ppkiStamp(false));
     const ketuaLeft = d.users.filter(x => x.schoolId === u.schoolId && x.active && ['gb', 'pengetua'].includes(x.id === id ? after.role : x.role) && (x.id === id ? after.active : true));
     if (!ketuaLeft.length) fail('Sekolah mesti ada sekurang-kurangnya seorang Guru Besar / Pengetua yang aktif.');
     if (patch.teacherId && d.users.some(x => x.id !== id && x.schoolId === u.schoolId && x.teacherId === patch.teacherId)) fail('Guru ini sudah dipautkan kepada akaun lain.');
@@ -144,6 +147,30 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
     if (to.pengurusJadual) fail(`${to.name} sudah menjadi Pengurus Jadual.`);
     Object.assign(from, pjStamp(false)); Object.assign(to, pjStamp(true)); put(d); current(); return to;
   }
+  /* PPKI team: managed by GPK Pendidikan Khas (or Guru Besar / Pengetua). One Penyelaras edits Jadual PPKI. */
+  const ppkiStamp = on => (on ? { ppkiIncharge: true, ppkiBy: me.user.name, ppkiAt: Date.now() } : { ppkiIncharge: false, ppkiBy: null, ppkiAt: null });
+  function ppkiTarget(d, id) {
+    current();
+    if (!can('ppkiManage')) fail('Hanya GPK Pendidikan Khas atau Guru Besar / Pengetua boleh mengurus pasukan PPKI.');
+    const u = d.users.find(x => x.id === id && x.schoolId === me.school.id); if (!u) fail('Pengguna tidak dijumpai.');
+    return u;
+  }
+  function setPpkiMember(id, on) {
+    const d = db(), u = ppkiTarget(d, id);
+    if (on && u.role !== 'guru') fail('Hanya guru ditanda sebagai ahli PPKI. GB / Pengetua dan GPK Pendidikan Khas sudah ada akses.');
+    Object.assign(u, on ? { ppki: true } : { ppki: false, ...ppkiStamp(false) }); put(d); current(); return u;
+  }
+  function setPpkiIncharge(id) {
+    const d = db(), u = ppkiTarget(d, id);
+    if (u.role !== 'guru' || !u.ppki) fail('Penyelaras mesti guru dalam pasukan PPKI.');
+    if (!u.active) fail('Akaun ini tidak aktif.');
+    d.users.filter(x => x.schoolId === u.schoolId && x.ppkiIncharge && x.id !== id).forEach(x => Object.assign(x, ppkiStamp(false)));
+    Object.assign(u, ppkiStamp(true)); put(d); current(); return u;
+  }
+  function clearPpkiIncharge() {
+    current(); if (!can('ppkiManage')) fail('Hanya GPK Pendidikan Khas atau Guru Besar / Pengetua boleh mengurus pasukan PPKI.');
+    const d = db(); d.users.filter(x => x.schoolId === me.school.id && x.ppkiIncharge).forEach(x => Object.assign(x, ppkiStamp(false))); put(d); current();
+  }
   async function setPassword(id, password) {
     const p = pwProblem(password); if (p) fail(p);
     const d = db(), u = d.users.find(x => x.id === id); if (!u) fail('Pengguna tidak dijumpai.');
@@ -165,24 +192,29 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
   function can(perm, m = me) {
     if (!m) return false;
     const r = m.user.role, ketua = r === 'gb' || r === 'pengetua', pentadbir = ketua || r === 'gpk';
+    const gpkPpki = r === 'gpk' && m.user.gpkTitle === PPKI_GPK;
     switch (perm) {
       case 'users': return ketua;                                   // manage accounts & roles, appoint Pengurus Jadual
       case 'school': return ketua;                                  // rename school, session start
       case 'schedule': return pentadbir || !!m.user.pengurusJadual; // data, timetable, attendance, relief, settings
       case 'report': return pentadbir;                              // RPH reports, review RPH
       case 'teach': return !!m.user.teacherId;                      // own timetable, RPH
+      case 'ppkiManage': return ketua || gpkPpki;                    // PPKI team and its Penyelaras
+      case 'ppkiEdit': return ketua || gpkPpki || (!!m.user.ppki && !!m.user.ppkiIncharge); // Jadual PPKI
+      case 'ppki': return ketua || gpkPpki || !!m.user.ppki;         // open Jadual PPKI (read-only unless ppkiEdit)
       default: return false;
     }
   }
   function roleLabel(u, school) {
     let l = u.role === 'gpk' && u.gpkTitle ? u.gpkTitle : ROLE_LABEL[u.role] || u.role;
     if (u.pengurusJadual) l += ' · Pengurus Jadual';
+    if (u.ppki) l += u.ppkiIncharge ? ' · Penyelaras Jadual PPKI' : ' · PPKI';
     return l;
   }
 
   return {
     mode: 'local', get me() { return me; }, current, lookupCode, registerSchool, schoolByCode, joinSchool, login, logout,
-    users, createUser, seedUser, updateUser, appointPJ, revokePJ, changePJ, setPassword, updateSchool, newJoinCode, demoSchool, can, roleLabel, pwProblem,
+    users, createUser, seedUser, updateUser, appointPJ, revokePJ, changePJ, setPpkiMember, setPpkiIncharge, clearPpkiIncharge, setPassword, updateSchool, newJoinCode, demoSchool, can, roleLabel, pwProblem,
     _db: db, _put: put,
   };
 })();

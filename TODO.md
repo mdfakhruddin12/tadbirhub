@@ -9,3 +9,7 @@
 - [x] git init (2026-12-03)
 - [x] First commit (2026-12-03)
 - [x] `modules/` ignored (separate repo, 2026-12-03)
+- [x] Jadual PPKI integrated, data in Supabase, PPKI roles + separate relief pools (2026-12-03)
+- [ ] PPKI: import existing KP27 data once (Jadual PPKI → Eksport/Import → Import Sandaran JSON, as GPK PK or Penyelaras)
+- [ ] PPKI: own relief over the KP27 timetable (KP27 has no relief; TadbirHub relief only covers lessons in the main timetable)
+- [ ] PPKI page: KP27 loads Tailwind CDN and lucide@latest unpinned; pin versions or self-host before launch

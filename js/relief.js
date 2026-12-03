@@ -52,6 +52,9 @@ const Relief = (() => {
 
   const periodsOf = (list, tid) => list.filter(r => r.reliefTeacherId === tid).reduce((a, r) => a + r.periods.length, 0);
 
+  /** PPKI and perdana relief never mix: a PPKI class or a PPKI teacher's lesson goes to PPKI teachers only. */
+  const isPpkiNeed = (s, need) => !!byId(s.teachers)[need.absentTeacherId]?.ppki || need.classIds.some(c => byId(s.classes)[c]?.ppki);
+
   /** Ranked list of teachers who can cover `need`, with the reasons behind each score. */
   function candidates(s, need) {
     const R = cfg(s), d = dayIndex(need.date), L = lessonMap(s), C = byId(s.classes), T = byId(s.teachers);
@@ -63,9 +66,10 @@ const Relief = (() => {
     const monthList = others.filter(r => r.date.startsWith(month));
     const absT = T[need.absentTeacherId];
     const lessonPeriods = s.periods.map((p, i) => i).filter(i => s.periods[i].type === 'lesson');
+    const ppki = isPpkiNeed(s, need);
     const out = [];
     for (const t of s.teachers) {
-      if (t.id === need.absentTeacherId || t.noRelief) continue;
+      if (t.id === need.absentTeacherId || t.noRelief || !!t.ppki !== ppki) continue;
       if (t.role && exclude.includes(t.role.trim().toLowerCase())) continue;
       let busy = false;
       for (const p of need.periods) {
@@ -98,10 +102,10 @@ const Relief = (() => {
   /** Classes of the same level that have a present teacher for all the needed periods. */
   function mergeOptions(s, need) {
     const d = dayIndex(need.date), L = lessonMap(s), C = byId(s.classes);
-    const level = C[need.classIds[0]]?.level;
+    const level = C[need.classIds[0]]?.level, ppki = need.classIds.some(c => C[c]?.ppki);
     const out = [];
     for (const c of s.classes) {
-      if (need.classIds.includes(c.id) || c.level !== level) continue;
+      if (need.classIds.includes(c.id) || c.level !== level || !!c.ppki !== ppki) continue;
       const ok = need.periods.every(p => {
         const pl = s.placements.find(x => x.day === d && p >= x.start && p < x.start + x.len && L[x.lessonId]?.classIds.includes(c.id));
         return pl && L[pl.lessonId].teacherIds.every(t => !absenceAt(s, t, need.date, p));

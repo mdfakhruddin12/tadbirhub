@@ -8,6 +8,7 @@ const DEMO_ACCOUNTS = [
   // name, email, role, teacher name in sample data, GPK title, Pengurus Jadual
   ['Rohana Aziz', 'pengetua@demo.sekolah', 'pengetua', null, '', false],
   ['Mohd Firdaus Jamil', 'gpk@demo.sekolah', 'gpk', 'Mohd Firdaus Jamil', 'GPK Pentadbiran', false],
+  ['Siti Aminah Yusof', 'gpkpk@demo.sekolah', 'gpk', null, 'GPK Pendidikan Khas', false],
   ['Kavitha Rajan', 'jadual@demo.sekolah', 'guru', 'Kavitha Rajan', '', true],
   ['Nur Izzati Hassan', 'guru@demo.sekolah', 'guru', 'Nur Izzati Hassan', '', false],
 ];

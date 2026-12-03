@@ -111,6 +111,7 @@ const DEFS = {
       { k: 'maxPerDay', l: 'Had waktu sehari', t: 'number' }, { k: 'maxPerWeek', l: 'Had waktu seminggu', t: 'number' },
       { k: 'subjectIds', l: 'Subjek yang boleh diajar', t: 'multi', opts: () => S().subjects.map(x => [x.id, x.name]) },
       { k: 'noRelief', l: 'Kecualikan daripada relief', t: 'check' },
+      { k: 'ppki', l: 'Guru PPKI (relief PPKI sahaja)', t: 'check' },
     ],
     defaults: { maxPerDay: 7, maxPerWeek: 30, subjectIds: [], unavailable: {} },
   },
@@ -118,6 +119,7 @@ const DEFS = {
     label: 'Kelas', fields: [
       { k: 'name', l: 'Nama kelas', t: 'text', req: 1 }, { k: 'level', l: 'Tingkatan / Tahun', t: 'number' },
       { k: 'homeroomId', l: 'Guru kelas', t: 'select', optional: 1, opts: teacherOpts },
+      { k: 'ppki', l: 'Kelas PPKI (relief oleh guru PPKI sahaja)', t: 'check' },
     ], defaults: { level: 1 },
   },
   subjects: {

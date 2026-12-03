@@ -42,3 +42,12 @@
 - Test accounts (password in git-ignored `supabase/.test-accounts.local.md`): pengetua.test@ / guru.test@tadbirhub.test, school "SMK Ujian Awan".
 - Before real use: custom SMTP, then turn "Confirm email" back on.
 - Modified files: `js/config.js`, `supabase/migrations/0001_accounts_and_school_data.sql` (revoke EXECUTE from authenticated too), `.gitignore`, `PROGRESS.md`, `TODO.md`
+
+## 2026-12-03 — Jadual PPKI (KP27 Pendidikan Khas) integrated
+- Status: done; tested in cloud (live project) and local demo.
+- Copied `modules/jadual-kp2027-pk.html` (KP27 commit 02c5b18) to `ppki/jadual-kp2027.html`; only the Firebase script tags changed. New `ppki/ppki-sync.js` stores data in Supabase table `ppki_data` (one row per school), reuses the TadbirHub Supabase client when framed, read-only mode for viewers, refetch on focus / every 60 s.
+- Access: GB/Pengetua, GPK Pendidikan Khas and teachers marked PPKI can open it. Only GB/Pengetua, GPK Pendidikan Khas and ONE Penyelaras Jadual PPKI can edit. GPK Pendidikan Khas (GB/Pengetua as fallback) manages the team in tab "Pasukan PPKI".
+- Migration `0002_ppki.sql` (applied as `ppki`): profiles `ppki`, `ppki_incharge`, `ppki_by`, `ppki_at` (one in-charge per school); `ppki_data` with RLS; helpers `is_gpk_ppki`, `can_view_ppki`, `can_edit_ppki`, `can_manage_ppki`, `ppki_access`; RPCs `set_ppki_member`, `set_ppki_incharge`, `clear_ppki_incharge`; `profiles_guard` blocks direct PPKI flag edits.
+- Relief: new checkboxes "Guru PPKI" (teacher) and "Kelas PPKI" (class). A PPKI class or PPKI teacher's lesson only gets PPKI relief teachers; perdana never gets PPKI teachers; merge only with classes of the same kind.
+- Tests: in-charge teacher saves; viewer sees banner, local edit reverted, REST update 0 rows; non-member: no nav, select empty, insert blocked by RLS, frame shows gate; teacher cannot call team RPCs; direct `profiles.ppki` update denied. Relief pools checked with crafted needs. Test rows/flags removed afterwards.
+- Modified files: `supabase/migrations/0002_ppki.sql` (new), `ppki/jadual-kp2027.html` (new), `ppki/ppki-sync.js` (new), `js/ui-ppki.js` (new), `js/auth.js`, `js/cloud.js`, `js/app.js`, `js/relief.js`, `js/ui.js`, `js/ui-auth.js` (demo GPK Pendidikan Khas account), `js/icons.js`, `css/style.css`, `index.html`, `docs/supabase.md`, `TODO.md`

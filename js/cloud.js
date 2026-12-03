@@ -48,6 +48,7 @@ const Cloud = (() => {
   const toUser = p => ({
     id: p.id, schoolId: p.school_id, name: p.name, email: p.email, role: p.role, gpkTitle: p.gpk_title || '',
     teacherId: p.teacher_id, pengurusJadual: !!p.pengurus_jadual, pjBy: p.pj_by, pjAt: p.pj_at ? Date.parse(p.pj_at) : null, active: p.active,
+    ppki: !!p.ppki, ppkiIncharge: !!p.ppki_incharge, ppkiBy: p.ppki_by, ppkiAt: p.ppki_at ? Date.parse(p.ppki_at) : null,
   });
   const toSchool = s => ({ id: s.id, name: s.name, type: s.type, code: s.join_code });
   let me = null, list = [];
@@ -71,7 +72,7 @@ const Cloud = (() => {
     if (!prof.active) { await sb.auth.signOut(); fail('Akaun ini telah dinyahaktifkan oleh pentadbir.'); }
     const school = ok(await sb.from('schools').select('*').eq('id', prof.school_id).single());
     me = { user: toUser(prof), school: toSchool(school) };
-    if (Local.can('users', me)) await loadUsers();
+    if (Local.can('users', me) || Local.can('ppkiManage', me)) await loadUsers();
     return me;
   }
   async function signUp(email, password, signup) {
@@ -130,6 +131,14 @@ const Cloud = (() => {
       await loadUsers();
       return to;
     },
+    /* PPKI team: GPK Pendidikan Khas (or GB / Pengetua) only; checked again on the server. */
+    async setPpkiMember(id, on) { return putUser(ok(await sb.rpc('set_ppki_member', { p_user: id, p_on: !!on }))); },
+    async setPpkiIncharge(id) {
+      const u = putUser(ok(await sb.rpc('set_ppki_incharge', { p_user: id })));
+      await loadUsers();
+      return u;
+    },
+    async clearPpkiIncharge() { ok(await sb.rpc('clear_ppki_incharge')); await loadUsers(); },
     /** In cloud mode nobody sees other people's passwords: send a reset link instead. */
     async setPassword(id) {
       const u = list.find(x => x.id === id); if (!u) fail('Pengguna tidak dijumpai.');
@@ -240,5 +249,5 @@ const Cloud = (() => {
     return true;
   }
 
-  return { on, boot, loadData: id => Data.load(id), flush: () => Data.flush() };
+  return { on, boot, loadData: id => Data.load(id), flush: () => Data.flush(), get client() { return sb; } };
 })();
