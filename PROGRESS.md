@@ -107,3 +107,8 @@
 - The "TH" text badge is replaced by the new logo (graduation-cap "T" with school building). Assets in `assets/`: `logo.png` (512), `logo-96.png` (badge), `apple-touch-icon.png` (180), `favicon-32.png`.
 - All three pages have favicon + apple-touch-icon links. A school logo set in Tetapan still replaces the sidebar badge.
 - Modified files: `assets/*` (new), `index.html`, `guru.html`, `landing.html`, `js/ui.js`, `js/ui-auth.js`, `css/style.css`, `PROGRESS.md`
+
+## 2026-12-03 — Pin CDN versions on the PPKI page
+- Status: done; checked on localhost (Tailwind styles applied, 71 lucide icons rendered, no new console errors).
+- `ppki/jadual-kp2027.html`: `cdn.tailwindcss.com` -> `cdn.tailwindcss.com/3.4.17` (same version @latest served; that CDN sends no CORS header, so no SRI). `unpkg.com/lucide@latest` -> `cdn.jsdelivr.net/npm/lucide@1.87.0/dist/umd/lucide.min.js` with SRI sha384 + crossorigin.
+- Modified files: `ppki/jadual-kp2027.html`, `TODO.md`, `PROGRESS.md`

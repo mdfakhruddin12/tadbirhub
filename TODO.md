@@ -13,4 +13,4 @@
 - [x] Jadual PPKI integrated, data in Supabase, PPKI roles + separate relief pools (2026-12-03)
 - [ ] PPKI: import existing KP27 data once (Jadual PPKI → Eksport/Import → Import Sandaran JSON, as GPK PK or Penyelaras)
 - [ ] PPKI: own relief over the KP27 timetable (KP27 has no relief; TadbirHub relief only covers lessons in the main timetable)
-- [ ] PPKI page: KP27 loads Tailwind CDN and lucide@latest unpinned; pin versions or self-host before launch
+- [x] PPKI page: Tailwind pinned to 3.4.17, lucide pinned to 1.87.0 on jsDelivr with SRI (done 2026-12-03). Tailwind CDN sends no CORS header, so no SRI there; self-host it if stricter control is needed.
