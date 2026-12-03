@@ -3,3 +3,4 @@
 Thumbs.db
 node_modules/
 modules/
+supabase/.test-accounts.local.md

@@ -351,7 +351,8 @@ begin
 end $$;
 
 -- ---------- function privileges ----------
-revoke execute on all functions in schema public from public, anon;
+-- Supabase grants EXECUTE to anon and authenticated by default: take it all back, then allow only what the app calls.
+revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.school_by_code(text) to anon, authenticated;
 grant execute on function public.complete_signup(), public.regen_join_code(),
   public.appoint_pj(uuid), public.revoke_pj(uuid), public.change_pj(uuid, uuid),
