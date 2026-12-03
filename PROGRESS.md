@@ -101,3 +101,9 @@
 - TadbirHub: "Dengan analisis" tick box beside the teacher print buttons (Penjadualan → Guru, Jadual saya). Totals count each slot once per subject; weekly total = slots taught.
 - Jadual PPKI: Jadual Guru PDF "dengan analisis" now uses this template too (KP27 totals incl. weighted slots via `formatPeriodNum`).
 - Modified files: `js/tt-print.js`, `js/ui.js`, `js/ui-rph.js`, `ppki/ppki-extras.js`, `PROGRESS.md`
+
+## 2026-12-03 — New TadbirHub logo
+- Status: done; checked on localhost (sidebar, login screen, landing, guru pages, favicon).
+- The "TH" text badge is replaced by the new logo (graduation-cap "T" with school building). Assets in `assets/`: `logo.png` (512), `logo-96.png` (badge), `apple-touch-icon.png` (180), `favicon-32.png`.
+- All three pages have favicon + apple-touch-icon links. A school logo set in Tetapan still replaces the sidebar badge.
+- Modified files: `assets/*` (new), `index.html`, `guru.html`, `landing.html`, `js/ui.js`, `js/ui-auth.js`, `css/style.css`, `PROGRESS.md`

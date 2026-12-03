@@ -39,7 +39,7 @@ function renderAuth() {
   $('#authView').innerHTML = `
   <div class="auth-wrap">
     <div class="auth-side">
-      <a class="brand" href="landing.html"><span class="logo">TH</span><b>TadbirHub</b></a>
+      <a class="brand" href="landing.html"><span class="logo app"><img src="assets/logo-96.png" alt="TadbirHub"></span><b>TadbirHub</b></a>
       <span class="a-badge"><i>BAHARU</i>Akaun sekolah, peranan &amp; RPH</span>
       <h1>Satu sistem untuk <span class="a-grad">seluruh sekolah.</span></h1>
       <p class="a-lead">Setiap sekolah ada data sendiri. Setiap pengguna nampak apa yang perlu, mengikut peranan.</p>

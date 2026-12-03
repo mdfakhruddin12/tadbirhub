@@ -85,8 +85,8 @@ function render() {
   if (!allowed.some(n => n[0] === UI.page)) UI.page = 'dashboard';
   $('#schoolName').textContent = s.school.name;
   const logo = schoolLogo(s), brandLogo = $('.side .brand .logo');
-  brandLogo.innerHTML = logo ? `<img src="${logo}" alt="">` : 'TH';
-  brandLogo.classList.toggle('img', !!logo);
+  brandLogo.innerHTML = logo ? `<img src="${logo}" alt="">` : '<img src="assets/logo-96.png" alt="TadbirHub">';
+  brandLogo.classList.toggle('img', !!logo); brandLogo.classList.toggle('app', !logo);
   $('#nav').innerHTML = allowed.map(([k, icon, l]) => `<a data-act="go" data-page="${k}" class="${k === UI.page ? 'on' : ''}">${ic(icon)}<span>${l}</span></a>`).join('');
   $('#sideUser').innerHTML = `<div class="who"><b>${esc(m.user.name)}</b><small>${esc(Auth.roleLabel(m.user, m.school))}</small></div><button class="sm" data-act="logout">Log keluar</button>`;
   $('#main').innerHTML = PAGES[UI.page]();
