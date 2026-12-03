@@ -329,7 +329,9 @@ PAGES.timetable = () => {
   const locked = s.placements.filter(p => p.locked).length;
   return `
   <div class="head"><div><h1>Penjadualan</h1><div class="mute">${s.placements.length} daripada ${units.length} unit diletak${locked ? ` · ${locked} dikunci` : ''}${unpl.length ? ` · <b style="color:var(--bad)">${unpl.length} belum diletak</b>` : ''}</div></div>
-    <div class="row noprint"><button data-act="clearTT">Kosongkan</button><button data-act="print">${ic('printer')} Cetak</button><button class="pri" id="genBtn" data-act="generate">${ic('zap')} Jana jadual</button></div></div>
+    <div class="row noprint"><button data-act="clearTT">Kosongkan</button>${UI.mode === 'class' ? `<button data-act="printClass">${ic('printer')} Cetak kelas ini</button><button data-act="printAllClasses">${ic('printer')} Cetak semua kelas</button>`
+      : UI.mode === 'teacher' ? `${anaToggle()}<button data-act="printTeacher">${ic('printer')} Cetak guru ini</button><button data-act="printAllTeachers">${ic('printer')} Cetak semua guru</button>`
+      : `<button data-act="print">${ic('printer')} Cetak</button>`}<button class="pri" id="genBtn" data-act="generate">${ic('zap')} Jana jadual</button></div></div>
   ${warn.length ? `<div class="notice"><b>Semak data dahulu:</b><br>${warn.map(esc).join('<br>')}</div>` : ''}
   <div class="tabs">${modes.map(([k, l]) => `<a class="${UI.mode === k ? 'on' : ''}" data-act="ttMode" data-mode="${k}">${l}</a>`).join('')}</div>
   ${UI.mode === 'master' ? `<div class="card tt-wrap">${masterHTML()}</div>` : `
@@ -605,6 +607,102 @@ function reliefCSV() {
   download(`relief-${UI.month}.csv`, '﻿' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
 }
 
+/* ---------- Jadual Kelas printout (js/tt-print.js), one class per page ---------- */
+const PRINT_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+function classHeading(s, c) {
+  const word = levelWord(s.school.type || Auth.me.school.type);
+  let name = String(c.name || '').trim();
+  if (c.level) name = name.replace(new RegExp(`^${c.level}\\s+`), ''); // "1 Amanah" -> "Amanah"
+  return (new RegExp(`^${word}\\b`, 'i').test(name) || !c.level ? name : `${word} ${c.level} (${name})`).toUpperCase();
+}
+function classPrintPage(s, c) {
+  const L = byId(s.lessons), Sb = byId(s.subjects), T = byId(s.teachers);
+  const tShort = id => { const t = T[id]; return t ? (t.short || t.name.split(/\s+/)[0]) : ''; };
+  const breaks = s.periods.map((p, i) => (p.type === 'break' ? i : -1)).filter(i => i >= 0);
+  const slots = s.periods.map(p => ({ num: p.label, time: TTPrint.range(p.start, p.end), recess: p.type === 'break' }));
+  const pls = s.placements.filter(p => L[p.lessonId]?.classIds.includes(c.id));
+  const days = DAYS.map((_, d) => {
+    const cells = [];
+    let p = 0;
+    while (p < s.periods.length) {
+      if (s.periods[p].type === 'break') {
+        const k = breaks.indexOf(p);
+        cells.push({ kind: 'recess', main: k === 0 || breaks.length === 1 ? (TTPrint.REHAT[d] || '') : '' }); p++; continue;
+      }
+      const here = pls.filter(x => x.day === d && x.start === p);
+      if (!here.length) { cells.push({ kind: 'empty' }); p++; continue; }
+      // never run a cell across a break column
+      let len = Math.max(...here.map(x => x.len));
+      for (let q = p; q < p + len; q++) if (s.periods[q]?.type === 'break' || q >= s.periods.length) { len = q - p; break; }
+      len = Math.max(1, len);
+      const ls = here.map(x => L[x.lessonId]);
+      const main = [...new Set(ls.map(l => Sb[l.subjectId]?.short || Sb[l.subjectId]?.name || '?'))].join(' / ');
+      const sub = [...new Set(ls.flatMap(l => l.teacherIds.map(tShort)))].filter(Boolean).join(' / ');
+      cells.push({ kind: 'lesson', span: len, main, sub });
+      p += len;
+    }
+    // join back-to-back periods of the same subject and teacher into one cell, as on the school template
+    for (let i = cells.length - 1; i > 0; i--) {
+      const a = cells[i - 1], b = cells[i];
+      if (a.kind === 'lesson' && b.kind === 'lesson' && a.main === b.main && a.sub === b.sub) { a.span += b.span; cells.splice(i, 1); }
+    }
+    return { label: PRINT_DAYS[d] || DAYS[d], cells };
+  });
+  return { heading: classHeading(s, c), school: { name: s.school.name, address: s.school.address, logo: schoolLogo(s) }, slots, days };
+}
+/* ---------- Jadual Guru printout: class in the middle, subject top-left ---------- */
+function teacherPrintPage(s, t, { analysis = false } = {}) {
+  const L = byId(s.lessons), Sb = byId(s.subjects);
+  const slots = s.periods.map(p => ({ num: p.label, time: TTPrint.range(p.start, p.end), recess: p.type === 'break' }));
+  const pls = s.placements.filter(p => L[p.lessonId]?.teacherIds.includes(t.id));
+  const days = DAYS.map((_, d) => {
+    const cells = [];
+    let p = 0;
+    while (p < s.periods.length) {
+      if (s.periods[p].type === 'break') { cells.push({ kind: 'recess', main: '' }); p++; continue; } // teacher template: break column left empty
+      const here = pls.filter(x => x.day === d && x.start === p);
+      if (!here.length) { cells.push({ kind: 'empty' }); p++; continue; }
+      let len = Math.max(...here.map(x => x.len));
+      for (let q = p; q < p + len; q++) if (q >= s.periods.length || s.periods[q].type === 'break') { len = q - p; break; }
+      len = Math.max(1, len);
+      const ls = here.map(x => L[x.lessonId]);
+      const main = [...new Set(ls.map(l => classNames(s, l.classIds).replace(/,\s*/g, '/')))].join('\n'); // one lesson per line
+      const tag = [...new Set(ls.map(l => Sb[l.subjectId]?.short || Sb[l.subjectId]?.name || ''))].filter(Boolean).join(' / ');
+      cells.push({ kind: 'lesson', span: len, main, tag });
+      p += len;
+    }
+    for (let i = cells.length - 1; i > 0; i--) {
+      const a = cells[i - 1], b = cells[i];
+      if (a.kind === 'lesson' && b.kind === 'lesson' && a.main === b.main && a.tag === b.tag) { a.span += b.span; cells.splice(i, 1); }
+    }
+    return { label: PRINT_DAYS[d] || DAYS[d], full: DAYS[d], cells };
+  });
+  const school = { name: s.school.name, address: s.school.address, logo: schoolLogo(s) };
+  if (!analysis) return { heading: `Guru ${String(t.name || '').toUpperCase()}`, school, slots, days };
+  // "Analisis Jadual Waktu Guru": periods per subject (a slot counts once) and the weekly total
+  const per = {}, used = new Set();
+  for (const pl of pls) for (let q = pl.start; q < pl.start + pl.len; q++) {
+    const key = `${pl.day}-${q}`, name = String(Sb[L[pl.lessonId].subjectId]?.name || '?').toUpperCase();
+    used.add(key); (per[name] = per[name] || new Set()).add(key);
+  }
+  const rows = Object.entries(per).map(([name, set]) => ({ name, total: set.size })).sort((a, b) => a.name.localeCompare(b.name, 'ms'));
+  return { heading: `Jadual Waktu: ${String(t.name || '').toUpperCase()}`, subheading: s.school.name, school, slots, days, analysis: { rows, total: used.size } };
+}
+/** "Dengan analisis" switch next to the teacher print buttons. */
+const anaToggle = () => `<label class="chk" title="Cetak dengan jadual Subjek / Jumlah di sebelah kanan"><input type="checkbox" data-chg="printAna" ${UI.printAna ? 'checked' : ''}> Dengan analisis</label>`;
+function printTeachers(ids) {
+  const s = S(), T = byId(s.teachers), list = ids.map(id => T[id]).filter(Boolean);
+  if (!list.length) return toast('Tiada guru untuk dicetak.');
+  const analysis = !!UI.printAna;
+  TTPrint.open({ title: `${analysis ? 'Analisis ' : ''}Jadual Guru ${list.length === 1 ? list[0].name : '- ' + s.school.name}`, pages: list.map(t => teacherPrintPage(s, t, { analysis })), footerRight: 'TadbirHub' });
+}
+
+function printClasses(ids) {
+  const s = S(), C = byId(s.classes), list = ids.map(id => C[id]).filter(Boolean);
+  if (!list.length) return toast('Tiada kelas untuk dicetak.');
+  TTPrint.open({ title: list.length === 1 ? `Jadual Kelas ${list[0].name}` : `Jadual Kelas - ${s.school.name}`, pages: list.map(c => classPrintPage(s, c)), footerRight: 'TadbirHub' });
+}
+
 function printRelief() {
   const s = S(), date = UI.date, T = byId(s.teachers), Sb = byId(s.subjects), C = byId(s.classes);
   const rel = Relief.reliefsOn(s, date).sort((a, b) => a.periods[0] - b.periods[0]);
@@ -694,6 +792,10 @@ const ACT = {
   generate: runGenerate,
   clearTT: () => { if (confirm('Kosongkan jadual? Unit yang dikunci kekal.')) { S().placements = S().placements.filter(p => p.locked); commit('Jadual dikosongkan'); } },
   print: () => print(),
+  printClass: () => { if (UI.viewId) printClasses([UI.viewId]); else toast('Pilih kelas dahulu.'); },
+  printAllClasses: () => printClasses(sortByName(S().classes).map(c => c.id)),
+  printTeacher: () => { if (UI.viewId) printTeachers([UI.viewId]); else toast('Pilih guru dahulu.'); },
+  printAllTeachers: () => printTeachers(sortByName(S().teachers).map(t => t.id)),
   lock: (el, e) => { e.stopPropagation(); const p = S().placements.find(x => x.unit === el.dataset.unit); if (p) { p.locked = !p.locked; commit(p.locked ? 'Dikunci' : 'Kunci dibuka'); } },
   calMonth: el => {
     const n = +el.dataset.n;
@@ -727,6 +829,7 @@ const ACT = {
   logout: () => { Auth.logout(); location.hash = ''; startApp(); },
 };
 const CHG = {
+  printAna: el => { UI.printAna = el.checked; },
   lessonClass: el => { UI.lessonClass = el.value; render(); },
   ttView: el => { UI.viewId = el.value; render(); },
   date: el => { if (!el.value) return; UI.date = el.value; UI.calMonth = UI.month = el.value.slice(0, 7); render(); },

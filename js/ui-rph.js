@@ -94,7 +94,7 @@ PAGES.mytt = () => {
   if (!UI.myttClass) UI.myttClass = s.classes[0]?.id || '';
   const tabs = [['me', 'Jadual saya'], ['class', 'Jadual kelas']];
   const mode = UI.myttMode || 'me';
-  return `<div class="head"><div><h1>${mode === 'me' ? 'Jadual saya' : 'Jadual kelas'}</h1><div class="mute">${esc(t.name)} · ${myLoadText(s, t.id)}</div></div><div class="row"><button data-act="print">${ic('printer')} Cetak</button></div></div>
+  return `<div class="head"><div><h1>${mode === 'me' ? 'Jadual saya' : 'Jadual kelas'}</h1><div class="mute">${esc(t.name)} · ${myLoadText(s, t.id)}</div></div><div class="row">${mode === 'me' ? anaToggle() : ''}<button data-act="printMine">${ic('printer')} Cetak</button></div></div>
     <div class="tabs">${tabs.map(([k, l]) => `<a class="${mode === k ? 'on' : ''}" data-act="myttMode" data-mode="${k}">${l}</a>`).join('')}</div>
     <div class="card">${mode === 'class' ? `<select data-chg="myttClass" style="margin-bottom:10px">${s.classes.map(c => opt(c.id, c.name, c.id === UI.myttClass)).join('')}</select>` : ''}
     <div class="tt-wrap">${mode === 'me' ? gridHTML('teacher', t.id, true) : gridHTML('class', UI.myttClass, true)}</div></div>`;
@@ -345,6 +345,7 @@ function seedDemoRph(s, tid) {
 
 /* ================= Events ================= */
 Object.assign(ACT, {
+  printMine: () => ((UI.myttMode || 'me') === 'class' ? printClasses([UI.myttClass]) : printTeachers([myTeacher().id])),
   weekShift: el => { UI.week = addDays(UI.week, 7 * +el.dataset.n); render(); },
   weekNow: () => { UI.week = weekStart(nextSchoolDay(todayISO())); render(); },
   myttMode: el => { UI.myttMode = el.dataset.mode; render(); },

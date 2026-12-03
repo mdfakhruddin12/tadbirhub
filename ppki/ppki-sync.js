@@ -54,7 +54,7 @@
   /** Viewers: hide the controls that write data. The server refuses writes anyway. */
   function readOnly() {
     const st = document.createElement('style');
-    st.textContent = '#btnSaveAll,#btnImportBackupJSON,#btnResetDefaultData,#btnClearCurrentClass{display:none!important}';
+    st.textContent = '#btnSaveAll,#btnImportBackupJSON,#btnResetDefaultData,#btnClearCurrentClass,#btnSlotTimes{display:none!important}';
     document.head.appendChild(st);
     const bar = document.createElement('div');
     bar.className = 'fixed top-0 inset-x-0 z-[70] text-center text-[11px] py-1 bg-amber-100 text-amber-900 border-b border-amber-200';

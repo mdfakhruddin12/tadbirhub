@@ -76,3 +76,28 @@
 - Bug: `RangeError: Maximum call stack size exceeded` for view-only users. KP27 `renderStep1` auto-saves on each render; the view-only guard reverted + re-rendered, which saved again (endless loop).
 - Fix (`ppki/ppki-sync.js`): undo only when data really changed, and never from inside an undo (`reverting` flag).
 - Tested as Pengetua (view-only): steps 0/1/2 switch with no errors; a viewer edit is still undone with the "Paparan sahaja" toast.
+
+## 2026-12-03 — Jadual Kelas printout in the school template style
+- Status: done; tested on localhost (cloud mode) for both timetables.
+- New `js/tt-print.js` (`TTPrint.doc/open`): one class per A4 landscape page; class name big at top centre; school name + address line; numbered slots with times; merged cells (subject centre, teacher bottom-right, long text shrinks); R-E-H-A-T in the break column; black "blank" / grey blocked cells; footer "Jadual waktu terjana: d/m/yyyy" + system name; logo top-left when set.
+- Penjadualan (Kelas tab): "Cetak kelas ini" and "Cetak semua kelas". Times come from Data sekolah → Waktu (already editable). Heading e.g. "TINGKATAN 1 (AMANAH)"; back-to-back periods of the same subject/teacher merged.
+- Jadual PPKI: new `ppki/ppki-extras.js` (copied KP27 page only gains script tags):
+  - "Masa Slot" button (editors only): edit slot times per stream for Isnin / Selasa–Khamis / Jumaat, saved in `appData.slotTimes` (synced), reset to defaults. Used everywhere KP27 shows times (screen, CSV, class and teacher PDF).
+  - Eksport → Jadual Kelas PDF now uses the template; when a day's bell times differ from Monday's header, the cell shows its own time.
+  - School name/address/logo come from TadbirHub Tetapan (`window.TadbirHub.school`).
+- Test data removed afterwards (ppki_data row, PPKI flags).
+- Modified files: `js/tt-print.js` (new), `ppki/ppki-extras.js` (new), `js/ui.js`, `js/app.js`, `index.html`, `ppki/jadual-kp2027.html`, `ppki/ppki-sync.js`, `PROGRESS.md`
+
+## 2026-12-03 — Jadual Guru printout in the school template style
+- Status: done; tested on localhost.
+- `js/tt-print.js`: cells take `tag` (top-left, subject code) and multi-line `main` (one class per line); text size now also fits the longest word to the cell width.
+- TadbirHub: Penjadualan → Guru tab "Cetak guru ini" / "Cetak semua guru"; Jadual saya "Cetak" prints the teacher's own page (or the selected class on the Jadual kelas tab). Heading "Guru NAMA"; class in the middle, subject top-left, break column empty, back-to-back periods merged.
+- Jadual PPKI (`ppki/ppki-extras.js`): Jadual Guru PDF "tanpa analisis" now uses the template (Perhimpunan lists each class on its own line; per-day times shown in cells when they differ). The "dengan analisis" option keeps the original KP27 layout.
+- Modified files: `js/tt-print.js`, `js/ui.js`, `js/ui-rph.js`, `ppki/ppki-extras.js`, `PROGRESS.md`
+
+## 2026-12-03 — Analisis Jadual Waktu Guru printout
+- Status: done; tested on localhost (TadbirHub data and a PPKI sample).
+- `js/tt-print.js`: page `analysis: { rows: [{ name, total }], total }` + `subheading` switches to the analysis layout: bold "Jadual Waktu: NAMA", school name line, vertical full day names, subject large top-left with class small in the middle, right panel "Subjek / Jumlah" and "Bil. Pelajaran/Minggu". Grid now sits in a `.frame` with a definite height so it always fills the page (class, teacher and analysis pages checked).
+- TadbirHub: "Dengan analisis" tick box beside the teacher print buttons (Penjadualan → Guru, Jadual saya). Totals count each slot once per subject; weekly total = slots taught.
+- Jadual PPKI: Jadual Guru PDF "dengan analisis" now uses this template too (KP27 totals incl. weighted slots via `formatPeriodNum`).
+- Modified files: `js/tt-print.js`, `js/ui.js`, `js/ui-rph.js`, `ppki/ppki-extras.js`, `PROGRESS.md`

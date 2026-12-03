@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Copied from Pengurusan-Jadual-Waktu-KP27 (jadual-kp2027-pk.html, commit 02c5b18) into TadbirHub.
-     Only change: Firebase sync replaced by ppki/ppki-sync.js. Edit the source repo for logic fixes, then re-copy. -->
+     Changes: Firebase sync replaced by ppki/ppki-sync.js; TadbirHub additions in ppki/ppki-extras.js. Edit the source repo for logic fixes, then re-copy. -->
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
@@ -6019,6 +6019,8 @@
   <!-- Segerak awan (pilihan). Isi firebase-config.js untuk kongsi data secara langsung. -->
   <!-- TadbirHub: data in Supabase table ppki_data, access by TadbirHub roles (see ppki-sync.js) -->
   <script src="../js/config.js"></script>
+  <script src="../js/tt-print.js"></script>
+  <script src="ppki-extras.js"></script>
   <script src="ppki-sync.js"></script>
 </body>
 </html>
