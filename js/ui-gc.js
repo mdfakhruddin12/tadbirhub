@@ -14,13 +14,13 @@ const gcWhen = ms => new Date(ms).toLocaleString('ms-MY', { day: 'numeric', mont
 
 function gcTag(rec, short) {
   if (!rec) return short ? '<span class="mute">—</span>' : '';
-  if (rec.state === 'dihantar') return `<span class="tag ok" title="${esc(rec.workTitle || '')} · ${esc(rec.by || '')}${rec.verified ? ' · disahkan dengan Classroom' : ' · * ditanda manual, tidak disemak dengan Classroom'}">✓ ${short ? 'Dihantar' : 'Dihantar ke JPN'} ${gcWhen(rec.sentAt)}${rec.verified ? '' : ' *'}</span>`;
+  if (rec.state === 'dihantar') return `<span class="tag ok" title="${esc(rec.workTitle || '')} · ${esc(rec.by || '')}${rec.verified ? ' · disahkan dengan Classroom' : ' · * ditanda manual, tidak disemak dengan Classroom'}">${ic('check')} ${short ? 'Dihantar' : 'Dihantar ke JPN'} ${gcWhen(rec.sentAt)}${rec.verified ? '' : ' *'}</span>`;
   return `<span class="tag warn" title="Fail sudah dibuat di Google Drive tetapi belum diserahkan">Fail disediakan</span>`;
 }
 function gcSendButton(kind, ref, tid = null) {
   if (!gcOn()) return '';
   const rec = gcRec(S(), kind, ref, tid);
-  return `<button class="${rec?.state === 'dihantar' ? '' : 'pri'}" data-act="gcSend" data-kind="${kind}" data-ref="${esc(ref)}" data-tid="${tid || ''}">🎓 ${rec?.state === 'dihantar' ? 'Hantar semula ke Classroom' : 'Hantar ke Classroom (JPN)'}</button>${gcTag(rec)}`;
+  return `<button class="${rec?.state === 'dihantar' ? '' : 'pri'}" data-act="gcSend" data-kind="${kind}" data-ref="${esc(ref)}" data-tid="${tid || ''}">${ic('cap')} ${rec?.state === 'dihantar' ? 'Hantar semula ke Classroom' : 'Hantar ke Classroom (JPN)'}</button>${gcTag(rec)}`;
 }
 
 /* ---------- what is being sent ---------- */
@@ -31,7 +31,7 @@ function rptDoc(s, subjectId, level) {
     <h1>${esc(s.school.name)}</h1><p>Rancangan Pengajaran Tahunan · <b>${esc(sb?.name)}</b> · ${lw} ${level} · Sesi bermula ${fmtDate(s.school.yearStart)}</p>
     <table><tr><th>Minggu</th><th>Tarikh</th>${RPT_FIELDS.map(([, l]) => `<th>${l}</th>`).join('')}</tr>
     ${items.map(i => `<tr><td>${i.week}</td><td>${weekRange(i.week)}</td>${RPT_FIELDS.map(([k]) => `<td>${esc(i[k] || '').replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</table>
-    <p style="color:#666;margin-top:16px">Dikemas kini ${r?.updatedAt ? new Date(r.updatedAt).toLocaleString('ms-MY') : '-'} · Disediakan oleh Jadual Pintar</p></body></html>`;
+    <p style="color:#666;margin-top:16px">Dikemas kini ${r?.updatedAt ? new Date(r.updatedAt).toLocaleString('ms-MY') : '-'} · Disediakan oleh TadbirHub</p></body></html>`;
 }
 /** Title, document, short summary and any reason it cannot be sent yet. */
 function gcPayload(kind, ref, tid) {
@@ -77,13 +77,13 @@ function gcRender() {
   const g = UI.gc; if (!g) return;
   const cfg = gcCfg(), p = gcPayload(g.kind, g.ref, g.tid), sim = cfg.mode === 'sim';
   const rec = gcRec(S(), g.kind, g.ref, g.tid);
-  const busy = g.busy ? `<div class="notice info">⏳ ${esc(g.busy)}</div>` : '';
+  const busy = g.busy ? `<div class="notice info">${ic('clock')} ${esc(g.busy)}</div>` : '';
   const err = g.err ? `<div class="notice">${esc(g.err)}</div>` : '';
   const steps = ['Sediakan fail', 'Serahkan di Classroom', 'Selesai'];
   const head = `<h2 style="margin:0 0 4px">Hantar ke Google Classroom</h2>
     <div class="mute" style="margin-bottom:12px">${cfg.courseName ? `Kelas: <b>${esc(cfg.courseName)}</b>` : 'Kelas JPN belum ditetapkan. Anda akan memilihnya selepas log masuk.'}</div>
     ${sim ? '<div class="notice info" style="margin-bottom:10px">Mod simulasi: tiada data dihantar ke Google. Pentadbir boleh tukar kepada Google sebenar dalam Tetapan.</div>' : ''}
-    <div class="gc-steps">${steps.map((l, i) => `<span class="${g.step === i + 1 ? 'on' : g.step > i + 1 ? 'done' : ''}"><i>${g.step > i + 1 ? '✓' : i + 1}</i>${l}</span>`).join('')}</div>`;
+    <div class="gc-steps">${steps.map((l, i) => `<span class="${g.step === i + 1 ? 'on' : g.step > i + 1 ? 'done' : ''}"><i>${g.step > i + 1 ? ic('check') : i + 1}</i>${l}</span>`).join('')}</div>`;
   let body = '';
   if (g.step === 1) {
     body = `<div class="gc-box">${p.summary}<div class="mute" style="margin-top:6px">Format: ${cfg.format === 'pdf' ? 'PDF' : 'Google Docs'} · disimpan dalam Google Drive anda</div></div>
@@ -94,18 +94,18 @@ function gcRender() {
   } else if (g.step === 2) {
     const works = g.works || [], work = works.find(w => w.id === g.workId);
     const fileName = g.file?.name || p.title;
-    body = `<div class="gc-box"><b>✓ Fail sudah ada dalam Google Drive anda</b><br><a href="${esc(g.file?.link || '#')}" target="_blank" rel="noopener">${esc(fileName)} ↗</a></div>
+    body = `<div class="gc-box"><b>${ic('check')} Fail sudah ada dalam Google Drive anda</b><br><a href="${esc(g.file?.link || '#')}" target="_blank" rel="noopener">${esc(fileName)} ↗</a></div>
       ${!cfg.courseId ? `<label class="f"><span>Kelas Classroom</span><select data-chg="gcCourse"><option value="">Pilih kelas…</option>${(g.courses || []).map(c => opt(c.id, c.name + (c.section ? ' · ' + c.section : ''), c.id === g.courseId)).join('')}</select></label>` : ''}
       <label class="f" style="margin-top:10px"><span>Tugasan</span><select data-chg="gcWork" ${works.length ? '' : 'disabled'}><option value="">${g.courseId ? (works.length ? 'Pilih tugasan…' : 'Tiada tugasan dalam kelas ini') : '—'}</option>${works.map(w => opt(w.id, w.title + (w.due ? ` (tarikh akhir ${w.due})` : ''), w.id === g.workId)).join('')}</select></label>
       ${work && g.suggested === work.id ? '<div class="why" style="margin-top:4px">Dipilih automatik berdasarkan nama tugasan.</div>' : ''}
       <ol class="gc-howto"><li>Tekan <b>Buka tugasan</b>. Classroom dibuka dalam tab baharu.</li><li>Tekan <b>+ Tambah atau buat</b> → <b>Google Drive</b>, kemudian pilih fail <b>${esc(fileName)}</b>.</li><li>Tekan <b>Serahkan</b>.</li><li>Kembali ke sini dan tekan <b>Semak penyerahan</b>.</li></ol>
-      ${g.simOpen && work ? `<div class="gc-sim"><div class="mute" style="font-size:12px">Google Classroom (simulasi)</div><b>${esc(work.title)}</b><div class="row" style="margin-top:8px">${g.sub?.state === 'TURNED_IN' ? '<span class="tag ok">Diserahkan</span><button class="sm" data-act="gcSimUndo">Batal serahan</button>' : `<span class="tag">📄 ${esc(fileName)}</span><button class="sm pri" data-act="gcSimTurnIn">Serahkan</button>`}</div></div>` : ''}
-      ${g.sub ? `<div class="notice ${g.sub.state === 'TURNED_IN' ? 'info' : ''}">Status di Classroom: <b>${esc(g.sub.label)}</b>${g.sub.state === 'TURNED_IN' && !g.sub.fileIds.includes(g.file?.id) ? '. Fail dari Jadual Pintar tidak dijumpai dalam serahan ini. Pastikan anda melampirkan fail yang betul.' : ''}</div>` : ''}
+      ${g.simOpen && work ? `<div class="gc-sim"><div class="mute" style="font-size:12px">Google Classroom (simulasi)</div><b>${esc(work.title)}</b><div class="row" style="margin-top:8px">${g.sub?.state === 'TURNED_IN' ? '<span class="tag ok">Diserahkan</span><button class="sm" data-act="gcSimUndo">Batal serahan</button>' : `<span class="tag">${ic('file')} ${esc(fileName)}</span><button class="sm pri" data-act="gcSimTurnIn">Serahkan</button>`}</div></div>` : ''}
+      ${g.sub ? `<div class="notice ${g.sub.state === 'TURNED_IN' ? 'info' : ''}">Status di Classroom: <b>${esc(g.sub.label)}</b>${g.sub.state === 'TURNED_IN' && !g.sub.fileIds.includes(g.file?.id) ? '. Fail dari TadbirHub tidak dijumpai dalam serahan ini. Pastikan anda melampirkan fail yang betul.' : ''}</div>` : ''}
       <div class="row" style="justify-content:space-between;margin-top:14px">
         <button class="sm" data-act="gcManual" ${work ? '' : 'disabled'} title="Guna jika semakan automatik tidak berfungsi">Tandakan sudah diserahkan</button>
         <div class="row"><button data-act="gcOpenWork" ${work && !g.busy ? '' : 'disabled'}>Buka tugasan ↗</button><button class="pri" data-act="gcCheck" ${work && !g.busy ? '' : 'disabled'}>Semak penyerahan</button></div></div>`;
   } else {
-    body = `<div class="gc-done"><div class="gc-tick">✓</div><h3>Dihantar ke JPN</h3><p class="mute">"${esc(rec?.workTitle || '')}" · ${rec ? gcWhen(rec.sentAt) : ''}${rec && !rec.verified ? '<br>Ditanda secara manual (tidak disemak dengan Classroom).' : ''}</p>
+    body = `<div class="gc-done"><div class="gc-tick">${ic('check')}</div><h3>Dihantar ke JPN</h3><p class="mute">"${esc(rec?.workTitle || '')}" · ${rec ? gcWhen(rec.sentAt) : ''}${rec && !rec.verified ? '<br>Ditanda secara manual (tidak disemak dengan Classroom).' : ''}</p>
       <p class="mute">Pentadbir boleh melihat status ini dalam Laporan RPH.</p></div>
       <div class="row" style="justify-content:flex-end"><button class="pri" data-act="closeModal">Tutup</button></div>`;
   }

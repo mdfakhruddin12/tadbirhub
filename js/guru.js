@@ -9,7 +9,7 @@ const ME_KEY = 'jp-guru-me';
 const $ = q => document.querySelector(q);
 const initials = n => n.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
-function fail(msg) { $('#gMain').innerHTML = `<div class="card empty">⚠️ ${esc(msg)}</div>`; }
+function fail(msg) { $('#gMain').innerHTML = `<div class="card empty">${ic('alert')} ${esc(msg)}</div>`; }
 
 async function boot() {
   const m = location.hash.match(/[#&]d=([^&]+)/);
@@ -60,7 +60,7 @@ function newReliefAlert() {
   const seen = new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]'));
   const fresh = myReliefs().filter(r => !seen.has(reliefKey(r)));
   if (!fresh.length) return '';
-  return `<div class="g-alert">🔔<span><b>${fresh.length} tugas relief baharu</b><br><small>${fresh.map(r => `${fmtDate(r.date)}, waktu ${r.periods.map(p => G.s.periods[p]?.label).join('–')}`).join(' · ')}</small></span>
+  return `<div class="g-alert">${ic('bell')}<span><b>${fresh.length} tugas relief baharu</b><br><small>${fresh.map(r => `${fmtDate(r.date)}, waktu ${r.periods.map(p => G.s.periods[p]?.label).join('–')}`).join(' · ')}</small></span>
     <button class="sm pri" data-g="seen">Lihat</button></div>`;
 }
 
@@ -84,7 +84,7 @@ function dayView() {
   const s = G.s;
   if (dayIndex(G.date) < 0) return dayNav() + '<div class="card empty">Hujung minggu.</div>';
   const rows = s.periods.map((p, i) => {
-    if (p.type === 'break') return `<div class="g-row brk"><span>${esc(p.start)}</span><span>☕ ${esc(p.label)}</span></div>`;
+    if (p.type === 'break') return `<div class="g-row brk"><span>${esc(p.start)}</span><span>${ic('coffee')} ${esc(p.label)}</span></div>`;
     const w = periodWhat(G.date, i);
     return `<div class="g-row ${w.cls}"><div class="tm"><b>${esc(p.label)}</b>${esc(p.start)}–${esc(p.end)}</div><div class="what">${w.html}</div></div>`;
   }).join('');

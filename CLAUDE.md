@@ -1,4 +1,4 @@
-# Jadual Pintar (sistem-guru)
+# TadbirHub (sistem-guru)
 
 Static web app for teachers: timetable, attendance, relief, RPH/RPT, Google Classroom export. UI text is Malay.
 

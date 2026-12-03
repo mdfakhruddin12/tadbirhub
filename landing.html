@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jadual Pintar · Jadual waktu, kehadiran dan relief guru</title>
+<title>TadbirHub · Sistem pengurusan sekolah: jadual, kehadiran, relief & RPH</title>
 <meta name="description" content="Jana jadual waktu sekolah tanpa pertembungan, rekod ketidakhadiran guru dan agih relief secara adil. Berjalan terus dalam pelayar.">
 <style>
 /* Aesthetic SaaS: pastel aurora, glass surfaces, gradient accents.
@@ -83,7 +83,11 @@ section{padding:110px 0;position:relative}
 .app-bar span{margin-left:12px;font-size:12px;color:var(--mute)}
 .app-body{display:grid;grid-template-columns:170px 1fr;min-height:330px}
 .app-side{border-right:1px solid var(--hair);padding:14px 10px;display:grid;align-content:start;gap:4px;font-size:12px;color:var(--soft)}
-.app-side div{padding:7px 10px;border-radius:9px}
+.app-side div{padding:7px 10px;border-radius:9px;display:flex;align-items:center;gap:8px}
+.ic{width:1.15em;height:1.15em;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.app-side .ic{color:#9a9db3}.app-side .on .ic{color:var(--violet)}
+.mini-btn{display:inline-flex;align-items:center;gap:5px}
+.ring .ic{width:15px;height:15px}
 .app-side .on{background:#f1edff;color:var(--violet);font-weight:500}
 .app-main{padding:16px}
 .app-main .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px}
@@ -224,7 +228,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <body>
 
 <div class="nav"><div class="nav-in glass">
-  <a class="brand" href="#"><span class="logo">JP</span>Jadual Pintar</a>
+  <a class="brand" href="#"><span class="logo">TH</span>TadbirHub</a>
   <div class="links"><a href="#fungsi">Fungsi</a><a href="#guru">Untuk guru</a><a href="#cara">Cara mula</a><a href="#soalan">Soalan</a></div>
   <a class="btn pri" href="index.html">Buka aplikasi</a>
 </div></div>
@@ -232,21 +236,21 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <header class="hero"><div class="wrap">
   <span class="badge rv"><i>BAHARU</i>Pautan guru: jadual &amp; relief terus di telefon</span>
   <h1 class="rv">Jadual siap. Relief diagih. <span class="grad">Sebelum loceng pertama.</span></h1>
-  <p class="lead rv">Jadual Pintar menyusun jadual waktu tanpa pertembungan, merekod guru yang tidak hadir, dan mencadangkan guru ganti yang free dan adil. Terus dalam pelayar.</p>
+  <p class="lead rv">TadbirHub menyusun jadual waktu tanpa pertembungan, merekod guru yang tidak hadir, dan mencadangkan guru ganti yang free dan adil. Terus dalam pelayar.</p>
   <div class="cta rv"><a class="btn pri" href="index.html">Cuba dengan data contoh <span>→</span></a><a class="btn ghost" href="#fungsi">Lihat cara ia berfungsi</a></div>
   <div class="facts rv"><span>Tiada pemasangan</span><span>Tiada akaun guru</span><span>Data kekal dalam pelayar anda</span></div>
 
   <div class="stage rv" aria-hidden="true">
     <div class="frame glass">
       <div class="app">
-        <div class="app-bar"><i></i><i></i><i></i><span>jadualpintar · Penjadualan</span></div>
+        <div class="app-bar"><i></i><i></i><i></i><span>tadbirhub · Penjadualan</span></div>
         <div class="app-body">
-          <div class="app-side"><div>🏠 Papan utama</div><div>🗂️ Data sekolah</div><div class="on">📅 Penjadualan</div><div>📝 Kehadiran</div><div>🔁 Relief guru</div><div>⚙️ Tetapan</div></div>
-          <div class="app-main"><div class="top"><b>2 Bestari · minggu ini</b><span class="mini-btn">⚡ Jana jadual</span></div><div class="tt" id="heroTT"></div></div>
+          <div class="app-side"><div><i data-ic="home"></i>Papan utama</div><div><i data-ic="database"></i>Data sekolah</div><div class="on"><i data-ic="grid"></i>Penjadualan</div><div><i data-ic="clipboard"></i>Kehadiran</div><div><i data-ic="swap"></i>Relief guru</div><div><i data-ic="sliders"></i>Tetapan</div></div>
+          <div class="app-main"><div class="top"><b>2 Bestari · minggu ini</b><span class="mini-btn"><i data-ic="zap"></i>Jana jadual</span></div><div class="tt" id="heroTT"></div></div>
         </div>
       </div>
     </div>
-    <div class="float f1 glass"><span class="ring">✓</span>0 pertembungan<small style="display:inline;margin-left:4px">· 297 waktu</small></div>
+    <div class="float f1 glass"><span class="ring"><i data-ic="check"></i></span>0 pertembungan<small style="display:inline;margin-left:4px">· 297 waktu</small></div>
     <div class="float f2 glass"><small>Relief · Khamis</small>6 daripada 6 diagih</div>
     <div class="float f3 glass"><small>Cadangan teratas</small>Nur Izzati Hassan · <span class="grad" style="font-weight:500">33.0</span></div>
   </div>
@@ -344,7 +348,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <section id="soalan" style="padding-top:30px"><div class="wrap split">
   <div class="rv"><span class="kicker">Soalan lazim</span><h2 style="margin-top:14px">Sebelum anda mula</h2><p class="lead" style="margin-top:16px">Masih ada soalan? Buka aplikasi dengan data contoh dan cuba sendiri. Tiada apa yang dihantar ke mana-mana.</p></div>
   <div class="faq glass rv">
-    <details><summary>Perlu pasang apa-apa?</summary><p>Tidak. Jadual Pintar berjalan dalam pelayar moden seperti Chrome, Edge atau Safari, di komputer atau telefon.</p></details>
+    <details><summary>Perlu pasang apa-apa?</summary><p>Tidak. TadbirHub berjalan dalam pelayar moden seperti Chrome, Edge atau Safari, di komputer atau telefon.</p></details>
     <details><summary>Di mana data sekolah disimpan?</summary><p>Dalam pelayar komputer yang anda guna. Eksport sandaran JSON dari halaman Tetapan secara berkala, dan import semula bila perlu.</p></details>
     <details><summary>Bagaimana guru melihat jadual?</summary><p>Salin pautan guru dari halaman Relief dan hantar ke kumpulan WhatsApp. Pautan itu salinan semasa ia dijana, jadi hantar pautan baharu selepas ada perubahan.</p></details>
     <details><summary>Bagaimana guru ganti dipilih?</summary><p>Hanya guru yang free, hadir dan belum capai had relief. Mereka disusun ikut skor: subjek sama, kenal kelas, waktu bersambung, panitia, guru kelas, dan berapa kali relief bulan ini. Pemberat skor boleh diubah.</p></details>
@@ -361,8 +365,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   </div>
 </div></section>
 
-<footer><div class="wrap"><span>© Jadual Pintar</span><span>Jadual waktu · Kehadiran · Relief guru</span></div></footer>
+<footer><div class="wrap"><span>© TadbirHub</span><span>Jadual waktu · Kehadiran · Relief guru</span></div></footer>
 
+<script src="js/icons.js"></script>
+<script>hydrateIcons();</script>
 <script>
 /* Decorative timetables built from data (no images to download). */
 const SUB={BM:'#f43f5e',BI:'#4f8bff',MT:'#8b5cf6',SN:'#10b981',SEJ:'#f59e0b',PI:'#22c55e',PJK:'#fb923c',PSV:'#ec4899',GEO:'#06b6d4'};

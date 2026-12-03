@@ -38,7 +38,7 @@ function renderAuth() {
   $('#authView').innerHTML = `
   <div class="auth-wrap">
     <div class="auth-side">
-      <a class="brand" href="landing.html"><span class="logo">JP</span><b>Jadual Pintar</b></a>
+      <a class="brand" href="landing.html"><span class="logo">TH</span><b>TadbirHub</b></a>
       <span class="a-badge"><i>BAHARU</i>Akaun sekolah, peranan &amp; RPH</span>
       <h1>Satu sistem untuk <span class="a-grad">seluruh sekolah.</span></h1>
       <p class="a-lead">Setiap sekolah ada data sendiri. Setiap pengguna nampak apa yang perlu, mengikut peranan.</p>
@@ -97,7 +97,7 @@ function joinForm() {
     <form data-form="join" class="auth-form">
       <div class="row"><label class="f" style="flex:1"><span>Kod sekolah</span><input name="code" value="${esc(UI.joinCode || '')}" placeholder="cth. K7Q2MD" style="text-transform:uppercase" required></label>
         <button type="button" data-act="checkCode" style="align-self:flex-end">Semak</button></div>
-      ${j ? `<div class="notice info">✓ ${esc(j.school.name)} · ${SCHOOL_TYPES[j.school.type]}</div>
+      ${j ? `<div class="notice info">${ic('check')} ${esc(j.school.name)} · ${SCHOOL_TYPES[j.school.type]}</div>
         <label class="f"><span>Nama anda dalam jadual</span><select name="teacherId"><option value="">— Nama saya tiada dalam senarai —</option>
           ${teachers.map(t => `<option value="${t.id}" ${t.taken ? 'disabled' : ''}>${esc(t.name)}${t.taken ? ' (sudah ada akaun)' : ''}</option>`).join('')}</select></label>
         <label class="f"><span>Nama paparan (kosongkan untuk guna nama di atas)</span><input name="name"></label>

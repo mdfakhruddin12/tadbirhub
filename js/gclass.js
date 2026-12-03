@@ -102,12 +102,12 @@ const GC = (() => {
     },
     /** Upload an HTML document; Drive converts it to a Google Doc, optionally exported to PDF. */
     async upload(cfg, name, html, format) {
-      const docMeta = { name, mimeType: 'application/vnd.google-apps.document', description: 'Disediakan oleh Jadual Pintar' };
+      const docMeta = { name, mimeType: 'application/vnd.google-apps.document', description: 'Disediakan oleh TadbirHub' };
       const m = multipart(docMeta, html, 'text/html; charset=UTF-8');
       const doc = await api(cfg, `${UP}/files?uploadType=multipart&fields=id,name,webViewLink`, { method: 'POST', ...m });
       if (format !== 'pdf') return { id: doc.id, name: doc.name, link: doc.webViewLink };
       const pdf = await (await api(cfg, `${DR}/files/${doc.id}/export?mimeType=application/pdf`, { raw: true })).blob();
-      const p = multipart({ name: `${name}.pdf`, mimeType: 'application/pdf', description: 'Disediakan oleh Jadual Pintar' }, pdf, 'application/pdf');
+      const p = multipart({ name: `${name}.pdf`, mimeType: 'application/pdf', description: 'Disediakan oleh TadbirHub' }, pdf, 'application/pdf');
       const file = await api(cfg, `${UP}/files?uploadType=multipart&fields=id,name,webViewLink`, { method: 'POST', ...p });
       await api(cfg, `${DR}/files/${doc.id}`, { method: 'DELETE' }).catch(() => {});
       return { id: file.id, name: file.name, link: file.webViewLink };

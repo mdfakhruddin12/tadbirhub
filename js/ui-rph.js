@@ -75,7 +75,7 @@ function guruDashboard() {
     <div class="card"><h2>Jadual hari ini</h2>${dayIndex(date) < 0 ? '<div class="empty">Hujung minggu.</div>' : `<table class="t">${rows}</table>`}</div>
     <div class="card"><h2>Tugas relief saya</h2>
       ${mine.length ? `<table class="t">${mine.map(r => `<tr><td><b>${fmtDate(r.date)}</b><br><small>Waktu ${r.periods.map(p => s.periods[p]?.label).join('–')}</small></td><td>${esc(Sb[r.subjectId]?.short || '')} ${esc(classNames(s, r.classIds))}</td></tr>`).join('')}</table>` : '<div class="empty">Tiada tugas relief.</div>'}
-      <div class="row" style="margin-top:12px"><button class="pri" data-act="go" data-page="rph">📒 Tulis RPH minggu ini</button></div></div>
+      <div class="row" style="margin-top:12px"><button class="pri" data-act="go" data-page="rph">${ic('notebook')} Tulis RPH minggu ini</button></div></div>
   </div>`;
 }
 
@@ -83,7 +83,7 @@ function rphSummaryCard() {
   const s = S(), ws = weekStart(UI.date);
   let exp = 0, done = 0, rev = 0;
   for (const t of s.teachers) { const c = rphCounts(s, t.id, ws); exp += c.expected; done += c.done; rev += c.disemak; }
-  return `<div class="card"><div class="row"><h2 style="margin:0">RPH ${weekLabel(ws)}</h2><span class="spacer"></span><button data-act="go" data-page="laporan">📊 Laporan RPH</button></div>
+  return `<div class="card"><div class="row"><h2 style="margin:0">RPH ${weekLabel(ws)}</h2><span class="spacer"></span><button data-act="go" data-page="laporan">${ic('chart')} Laporan RPH</button></div>
     <div class="row" style="margin-top:12px;gap:24px"><span><b style="font-size:22px">${pct(done, exp)}%</b> <span class="mute">dihantar (${done}/${exp})</span></span><span><b style="font-size:22px">${rev}</b> <span class="mute">disemak</span></span></div>
     <div class="bar-bg"><div class="bar" style="width:${pct(done, exp)}%"></div></div></div>`;
 }
@@ -94,7 +94,7 @@ PAGES.mytt = () => {
   if (!UI.myttClass) UI.myttClass = s.classes[0]?.id || '';
   const tabs = [['me', 'Jadual saya'], ['class', 'Jadual kelas']];
   const mode = UI.myttMode || 'me';
-  return `<div class="head"><div><h1>${mode === 'me' ? 'Jadual saya' : 'Jadual kelas'}</h1><div class="mute">${esc(t.name)} · ${myLoadText(s, t.id)}</div></div><div class="row"><button data-act="print">🖨️ Cetak</button></div></div>
+  return `<div class="head"><div><h1>${mode === 'me' ? 'Jadual saya' : 'Jadual kelas'}</h1><div class="mute">${esc(t.name)} · ${myLoadText(s, t.id)}</div></div><div class="row"><button data-act="print">${ic('printer')} Cetak</button></div></div>
     <div class="tabs">${tabs.map(([k, l]) => `<a class="${mode === k ? 'on' : ''}" data-act="myttMode" data-mode="${k}">${l}</a>`).join('')}</div>
     <div class="card">${mode === 'class' ? `<select data-chg="myttClass" style="margin-bottom:10px">${s.classes.map(c => opt(c.id, c.name, c.id === UI.myttClass)).join('')}</select>` : ''}
     <div class="tt-wrap">${mode === 'me' ? gridHTML('teacher', t.id, true) : gridHTML('class', UI.myttClass, true)}</div></div>`;
@@ -136,7 +136,7 @@ PAGES.rph = () => {
   }).join('');
   return `<div class="head"><div><h1>RPH saya</h1><div class="mute">Rancangan Pengajaran Harian bagi setiap waktu dalam jadual anda.</div></div>${weekNav()}</div>
   <div class="stats">${stat(c.expected, 'perlu ditulis')}${stat(c.draf, 'draf')}${stat(c.hantar, 'dihantar')}${stat(c.disemak, 'disemak')}${c.pembetulan ? stat(c.pembetulan, 'perlu pembetulan') : ''}</div>
-  <div class="row" style="margin-bottom:14px"><button data-act="rphSubmitWeek">📤 Hantar semua draf minggu ini</button><button data-act="rphPrint" data-tid="${t.id}">🖨️ Cetak RPH minggu ini</button>${gcSendButton('rph', ws, t.id)}</div>
+  <div class="row" style="margin-bottom:14px"><button data-act="rphSubmitWeek">${ic('send')} Hantar semua draf minggu ini</button><button data-act="rphPrint" data-tid="${t.id}">${ic('printer')} Cetak RPH minggu ini</button>${gcSendButton('rph', ws, t.id)}</div>
   ${days || '<div class="card empty">Tiada kelas dalam jadual anda pada minggu ini.</div>'}`;
 };
 
@@ -156,7 +156,7 @@ function rphModal(tid, key, review) {
   openModal(`<div class="rph-head"><div><h2 style="margin:0">${esc(sb?.name)} · ${esc(classNames(s, l.classIds))}</h2>
       <div class="mute">${fmtDate(date)} · ${slotTime(sl)} · Minggu ${weekNo(s, date)}${review ? ` · ${esc(T[tid]?.name)}` : ''}</div></div>${statusTag(r?.status)}</div>
     ${r?.ulasan ? `<div class="notice ${r.status === 'disemak' ? 'info' : ''}"><b>Ulasan pentadbir:</b> ${esc(r.ulasan)}<br><small>${esc(r.reviewedBy || '')}${r.reviewedAt ? ' · ' + new Date(r.reviewedAt).toLocaleString('ms-MY') : ''}</small></div>` : ''}
-    ${own && !ro && (rpt || prev) ? `<div class="row" style="margin-bottom:10px">${rpt ? '<button type="button" data-act="rphFromRpt">📚 Isi dari RPT minggu ini</button>' : ''}${prev ? `<button type="button" data-act="rphFromPrev" data-id="${prev.id}">↺ Salin RPH lepas (${fmtDate(prev.date)})</button>` : ''}</div>` : ''}
+    ${own && !ro && (rpt || prev) ? `<div class="row" style="margin-bottom:10px">${rpt ? '<button type="button" data-act="rphFromRpt">' + ic('book') + ' Isi dari RPT minggu ini</button>' : ''}${prev ? `<button type="button" data-act="rphFromPrev" data-id="${prev.id}">↺ Salin RPH lepas (${fmtDate(prev.date)})</button>` : ''}</div>` : ''}
     ${review && !r ? '<div class="empty">Guru belum menulis RPH untuk waktu ini.</div>' : `
     <form data-form="${own ? 'rph' : 'rphReview'}" data-key="${key}" data-tid="${tid}" id="rphForm">
       <div class="form">${RPH_FIELDS.map(field).join('')}</div>
@@ -164,7 +164,7 @@ function rphModal(tid, key, review) {
       <div class="row" style="margin-top:16px;justify-content:flex-end">
         <button type="button" data-act="closeModal">Tutup</button>
         ${own && !ro ? '<button type="submit" value="draf">Simpan draf</button><button class="pri" type="submit" value="hantar">Hantar</button>' : ''}
-        ${review && Auth.can('report') ? '<button class="danger" type="submit" value="pembetulan">Minta pembetulan</button><button class="pri" type="submit" value="disemak">✓ Sahkan disemak</button>' : ''}
+        ${review && Auth.can('report') ? '<button class="danger" type="submit" value="pembetulan">Minta pembetulan</button><button class="pri" type="submit" value="disemak">' + ic('check') + ' Sahkan disemak</button>' : ''}
       </div>
     </form>`}`);
   if (rpt) UI.rphRpt = rpt;
@@ -231,7 +231,7 @@ PAGES.laporan = () => {
   return `<div class="head"><div><h1>Laporan RPH</h1><div class="mute">Status RPH semua guru. Klik guru untuk menyemak.</div></div>${weekNav()}</div>
   <div class="stats">${stat(`${pct(tot.done || 0, tot.expected || 0)}%`, 'dihantar')}${stat(tot.expected || 0, 'RPH dijangka')}${stat(tot.hantar || 0, 'menunggu semakan')}${stat(tot.disemak || 0, 'disemak')}${stat((tot.none || 0) + (tot.draf || 0), 'belum dihantar')}</div>
   <div class="card">
-    <div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0;border:0">${[['all', 'Semua guru'], ['review', 'Menunggu semakan'], ['late', 'Belum lengkap']].map(([k, l]) => `<a class="${filter === k ? 'on' : ''}" data-act="rphFilter" data-f="${k}">${l}</a>`).join('')}</div><span class="spacer"></span><button data-act="rphCsv">⬇️ CSV</button></div>
+    <div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0;border:0">${[['all', 'Semua guru'], ['review', 'Menunggu semakan'], ['late', 'Belum lengkap']].map(([k, l]) => `<a class="${filter === k ? 'on' : ''}" data-act="rphFilter" data-f="${k}">${l}</a>`).join('')}</div><span class="spacer"></span><button data-act="rphCsv">${ic('download')} CSV</button></div>
     ${shown.length ? `<table class="t"><tr><th>Guru</th><th style="width:30%">Dihantar</th><th>Dijangka</th><th>Belum</th><th>Draf</th><th>Menunggu semakan</th><th>Disemak</th><th>Pembetulan</th>${gcOn() ? '<th>JPN</th>' : ''}<th></th></tr>
     ${shown.map(({ t, c }) => `<tr><td><b>${esc(t.name)}</b><br><small>${esc(t.dept || '')}</small></td>
       <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar-bg" style="flex:1;margin:0"><div class="bar" style="width:${pct(c.done, c.expected)}%;${pct(c.done, c.expected) < 50 ? 'background:#f59e0b' : ''}"></div></div><small>${pct(c.done, c.expected)}%</small></div></td>
@@ -245,7 +245,7 @@ function laporanTeacher() {
   if (!t) { UI.rphTeacher = null; return PAGES.laporan(); }
   const slots = teacherSlots(s, tid, ws), c = rphCounts(s, tid, ws);
   return `<div class="head"><div><button class="sm" data-act="rphTeacher" data-id="">‹ Semua guru</button><h1 style="margin-top:8px">${esc(t.name)}</h1><div class="mute">${esc(t.dept || '')} · ${c.done}/${c.expected} RPH dihantar ${gcOn() ? gcTag(gcRec(s, 'rph', ws, tid)) || '<span class="tag">Belum dihantar ke JPN</span>' : ''}</div></div>${weekNav()}</div>
-  <div class="row" style="margin-bottom:14px"><button data-act="rphApproveAll" data-id="${tid}" ${c.hantar ? '' : 'disabled'}>✓ Sahkan semua yang dihantar (${c.hantar})</button><button data-act="rphPrint" data-tid="${tid}">🖨️ Cetak</button></div>
+  <div class="row" style="margin-bottom:14px"><button data-act="rphApproveAll" data-id="${tid}" ${c.hantar ? '' : 'disabled'}>${ic('check')} Sahkan semua yang dihantar (${c.hantar})</button><button data-act="rphPrint" data-tid="${tid}">${ic('printer')} Cetak</button></div>
   <div class="card"><table class="t"><tr><th>Tarikh</th><th>Waktu</th><th>Kelas</th><th>Tajuk</th><th>Status</th><th></th></tr>
   ${slots.map(sl => { const l = L[sl.lessonId], r = rphFor(s, tid, sl.key); return `<tr class="${sl.absent ? 'off' : ''}"><td>${fmtDate(sl.date)}</td><td><small>${slotTime(sl)}</small></td><td>${esc(Sb[l.subjectId]?.short)} ${esc(classNames(s, l.classIds))}</td><td>${esc(r?.fields?.tajuk || '')}</td>
     <td>${sl.absent ? '<span class="tag">Tidak hadir</span>' : statusTag(r?.status)}</td><td style="text-align:right">${r ? `<button class="sm ${r.status === 'hantar' ? 'pri' : ''}" data-act="rphReview" data-key="${sl.key}" data-tid="${tid}">${r.status === 'hantar' ? 'Semak' : 'Lihat'}</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Tiada kelas minggu ini.</td></tr>'}
@@ -302,11 +302,11 @@ function rptEditor() {
   const edit = rptCanEdit(s, subjectId, level), now = weekNo(s, UI.date), lw = levelWord(Auth.me.school.type);
   return `<div class="head"><div><button class="sm" data-act="rptOpen" data-key="">‹ Semua RPT</button><h1 style="margin-top:8px">${esc(sb?.name)} · ${lw} ${level}</h1>
     <div class="mute">${edit ? 'Perubahan disimpan automatik.' : 'Paparan sahaja.'}${r?.updatedAt ? ` Dikemas kini ${new Date(r.updatedAt).toLocaleString('ms-MY')}.` : ''}</div></div>
-    <div class="row">${edit ? `<button data-act="rptFill">Jana minggu 1–42</button><button data-act="rptAdd">+ Tambah minggu</button>` : ''}<button data-act="rptCsv">⬇️ CSV</button>${edit && items.length ? gcSendButton('rpt', UI.rptKey) : ''}</div></div>
+    <div class="row">${edit ? `<button data-act="rptFill">Jana minggu 1–42</button><button data-act="rptAdd">+ Tambah minggu</button>` : ''}<button data-act="rptCsv">${ic('download')} CSV</button>${edit && items.length ? gcSendButton('rpt', UI.rptKey) : ''}</div></div>
   <div class="card tt-wrap">${items.length ? `<table class="t rpt-table"><tr><th style="width:70px">Minggu</th>${RPT_FIELDS.map(([, l]) => `<th>${l}</th>`).join('')}${edit ? '<th></th>' : ''}</tr>
     ${items.map(it => `<tr class="${it.week === now ? 'now' : ''}"><td><b>${it.week}</b><br><small>${weekRange(it.week)}</small></td>
       ${RPT_FIELDS.map(([k]) => `<td>${edit ? `<textarea rows="2" data-chg="rptCell" data-week="${it.week}" data-f="${k}">${esc(it[k] || '')}</textarea>` : esc(it[k] || '')}</td>`).join('')}
-      ${edit ? `<td><button class="sm danger" data-act="rptDel" data-week="${it.week}" title="Padam minggu">✕</button></td>` : ''}</tr>`).join('')}</table>`
+      ${edit ? `<td><button class="sm danger" data-act="rptDel" data-week="${it.week}" title="Padam minggu">${ic('x')}</button></td>` : ''}</tr>`).join('')}</table>`
     : `<div class="empty">Belum ada RPT. ${edit ? 'Tekan <b>Jana minggu 1–42</b> untuk mula.' : ''}</div>`}</div>`;
 }
 function ensureRpt(s, subjectId, level) {

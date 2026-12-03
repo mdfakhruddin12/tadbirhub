@@ -33,18 +33,18 @@ const PAGES = {};
 const AFTER = {};
 /* Menu: [page, icon, label, who can see it] */
 const NAV = [
-  ['dashboard', '🏠', 'Papan utama', () => true],
-  ['mytt', '📅', 'Jadual saya', () => canTeach()],
-  ['myrelief', '🔁', 'Relief saya', () => canTeach() && !Auth.can('schedule')],
-  ['rph', '📒', 'RPH saya', () => canTeach()],
-  ['rpt', '📚', 'RPT', () => canTeach() || Auth.can('report')],
-  ['laporan', '📊', 'Laporan RPH', () => Auth.can('report')],
-  ['data', '🗂️', 'Data sekolah', () => Auth.can('schedule')],
-  ['timetable', '🧩', 'Penjadualan', () => Auth.can('schedule')],
-  ['attendance', '📝', 'Kehadiran', () => Auth.can('schedule')],
-  ['relief', '🔁', 'Relief guru', () => Auth.can('schedule')],
-  ['users', '👥', 'Pengguna', () => Auth.can('users')],
-  ['settings', '⚙️', 'Tetapan', () => Auth.can('schedule')],
+  ['dashboard', 'home', 'Papan utama', () => true],
+  ['mytt', 'calendar', 'Jadual saya', () => canTeach()],
+  ['myrelief', 'swap', 'Relief saya', () => canTeach() && !Auth.can('schedule')],
+  ['rph', 'notebook', 'RPH saya', () => canTeach()],
+  ['rpt', 'book', 'RPT', () => canTeach() || Auth.can('report')],
+  ['laporan', 'chart', 'Laporan RPH', () => Auth.can('report')],
+  ['data', 'database', 'Data sekolah', () => Auth.can('schedule')],
+  ['timetable', 'grid', 'Penjadualan', () => Auth.can('schedule')],
+  ['attendance', 'clipboard', 'Kehadiran', () => Auth.can('schedule')],
+  ['relief', 'swap', 'Relief guru', () => Auth.can('schedule')],
+  ['users', 'users', 'Pengguna', () => Auth.can('users')],
+  ['settings', 'sliders', 'Tetapan', () => Auth.can('schedule')],
 ];
 function render() {
   const s = S(), m = Auth.me;
@@ -52,7 +52,7 @@ function render() {
   const allowed = NAV.filter(n => n[3]());
   if (!allowed.some(n => n[0] === UI.page)) UI.page = 'dashboard';
   $('#schoolName').textContent = s.school.name;
-  $('#nav').innerHTML = allowed.map(([k, ic, l]) => `<a data-act="go" data-page="${k}" class="${k === UI.page ? 'on' : ''}">${ic} <span>${l}</span></a>`).join('');
+  $('#nav').innerHTML = allowed.map(([k, icon, l]) => `<a data-act="go" data-page="${k}" class="${k === UI.page ? 'on' : ''}">${ic(icon)}<span>${l}</span></a>`).join('');
   $('#sideUser').innerHTML = `<div class="who"><b>${esc(m.user.name)}</b><small>${esc(Auth.roleLabel(m.user, m.school))}</small></div><button class="sm" data-act="logout">Log keluar</button>`;
   $('#main').innerHTML = PAGES[UI.page]();
   AFTER[UI.page]?.();
@@ -76,11 +76,11 @@ PAGES.dashboard = () => {
   <div class="grid2">
     <div class="card"><h2>Tidak hadir</h2>
       ${abs.length ? `<table class="t">${abs.map(a => `<tr><td><b>${esc(T[a.teacherId]?.name)}</b></td><td><span class="tag warn">${esc(a.reason)}</span></td><td class="mute">${absWhen(a)}</td></tr>`).join('')}</table>` : '<div class="empty">Semua guru hadir.</div>'}
-      <div class="row" style="margin-top:10px"><button data-act="go" data-page="attendance">📝 Rekod ketidakhadiran</button></div>
+      <div class="row" style="margin-top:10px"><button data-act="go" data-page="attendance">${ic('clipboard')} Rekod ketidakhadiran</button></div>
     </div>
     <div class="card"><h2>Relief</h2>
       ${needs.length ? `<p>${needs.length} waktu perlu guru ganti. <b>${done}</b> sudah diagih, <b>${needs.length - done}</b> belum.</p>` : '<div class="empty">Tiada relief diperlukan.</div>'}
-      <div class="row"><button class="pri" data-act="go" data-page="relief">🔁 Urus relief</button></div>
+      <div class="row"><button class="pri" data-act="go" data-page="relief">${ic('swap')} Urus relief</button></div>
     </div>
   </div>
   ${Auth.can('report') ? rphSummaryCard() : ''}
@@ -173,7 +173,7 @@ function dataTable(kind) {
     rows = s.classes.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${x.level ?? ''}</td><td>${esc(T[x.homeroomId]?.name || '–')}</td><td>${cLoad[x.id] || 0} / ${slots}</td>${btns(x.id)}</tr>`);
   } else if (kind === 'subjects') {
     head = ['Subjek', 'Singkatan', 'Berat', ''];
-    rows = s.subjects.map(x => `<tr><td><span class="dot" style="background:${x.color}"></span><b>${esc(x.name)}</b></td><td>${esc(x.short)}</td><td>${x.heavy ? '✓' : ''}</td>${btns(x.id)}</tr>`);
+    rows = s.subjects.map(x => `<tr><td><span class="dot" style="background:${x.color}"></span><b>${esc(x.name)}</b></td><td>${esc(x.short)}</td><td>${x.heavy ? ic('check') : ''}</td>${btns(x.id)}</tr>`);
   } else if (kind === 'rooms') {
     head = ['Bilik', 'Jenis', ''];
     rows = s.rooms.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.type)}</td>${btns(x.id)}</tr>`);
@@ -292,14 +292,14 @@ PAGES.timetable = () => {
   const locked = s.placements.filter(p => p.locked).length;
   return `
   <div class="head"><div><h1>Penjadualan</h1><div class="mute">${s.placements.length} daripada ${units.length} unit diletak${locked ? ` · ${locked} dikunci` : ''}${unpl.length ? ` · <b style="color:var(--bad)">${unpl.length} belum diletak</b>` : ''}</div></div>
-    <div class="row noprint"><button data-act="clearTT">Kosongkan</button><button data-act="print">🖨️ Cetak</button><button class="pri" id="genBtn" data-act="generate">⚡ Jana jadual</button></div></div>
+    <div class="row noprint"><button data-act="clearTT">Kosongkan</button><button data-act="print">${ic('printer')} Cetak</button><button class="pri" id="genBtn" data-act="generate">${ic('zap')} Jana jadual</button></div></div>
   ${warn.length ? `<div class="notice"><b>Semak data dahulu:</b><br>${warn.map(esc).join('<br>')}</div>` : ''}
   <div class="tabs">${modes.map(([k, l]) => `<a class="${UI.mode === k ? 'on' : ''}" data-act="ttMode" data-mode="${k}">${l}</a>`).join('')}</div>
   ${UI.mode === 'master' ? `<div class="card tt-wrap">${masterHTML()}</div>` : `
   <div class="card">
     <div class="row noprint" style="margin-bottom:10px">
       <select data-chg="ttView">${lists[UI.mode].map(x => opt(x.id, x.name, x.id === UI.viewId)).join('')}</select>
-      <span class="mute">Seret untuk alih. Petak hijau = boleh diletak. 🔓 = kunci supaya tidak berubah bila jana semula.</span>
+      <span class="mute">Seret untuk alih. Petak hijau = boleh diletak. ${ic('unlock')} = kunci supaya tidak berubah bila jana semula.</span>
     </div>
     <h2 style="display:none" class="print-only">${esc(lists[UI.mode].find(x => x.id === UI.viewId)?.name || '')}</h2>
     <div class="tt-wrap">${UI.viewId ? gridHTML(UI.mode, UI.viewId) : '<div class="empty">Tiada data.</div>'}</div>
@@ -315,7 +315,7 @@ function chipHTML(pl, mode, pool, ro) {
   const line3 = mode === 'room' ? teacherNames(s, l.teacherIds, true) : (room?.name || '');
   const title = `${sb?.name} · ${classNames(s, l.classIds)} · ${teacherNames(s, l.teacherIds)}${room ? ' · ' + room.name : ''}${pl.len > 1 ? ' · berganda' : ''}`;
   return `<div class="chip ${pl.locked && !ro ? 'locked' : ''}" ${ro ? 'style="cursor:default;' : 'draggable="true" style="'}background:${sb?.color || '#64748b'}" data-unit="${pl.unit}" title="${esc(title)}">
-    ${pool || ro ? '' : `<button class="lk" data-act="lock" data-unit="${pl.unit}" title="${pl.locked ? 'Buka kunci' : 'Kunci'}">${pl.locked ? '🔒' : '🔓'}</button>`}
+    ${pool || ro ? '' : `<button class="lk" data-act="lock" data-unit="${pl.unit}" title="${pl.locked ? 'Buka kunci' : 'Kunci'}">${pl.locked ? ic('lock') : ic('unlock')}</button>`}
     <b>${esc(sb?.short)}${pl.len > 1 && pool ? ' ×2' : ''}</b>${esc(line2)}${line3 ? `<br><span style="opacity:.8">${esc(line3)}</span>` : ''}</div>`;
 }
 
@@ -436,7 +436,7 @@ PAGES.attendance = () => {
     <div class="card"><div class="row"><h2 style="margin:0">${fmtDate(date)}</h2><span class="spacer"></span><input type="date" value="${date}" data-chg="date"></div>
       ${list.length ? `<table class="t" style="margin-top:10px">${list.map(a => `<tr><td><b>${esc(T[a.teacherId]?.name)}</b><br><small>${esc(a.note)}</small></td><td><span class="tag warn">${esc(a.reason)}</span></td><td class="mute">${absWhen(a)}</td>
         <td style="text-align:right"><button class="sm danger" data-act="delAbsence" data-id="${a.id}">Padam</button></td></tr>`).join('')}</table>
-        <div class="row" style="margin-top:12px"><button class="pri" data-act="go" data-page="relief">🔁 Urus relief untuk tarikh ini</button></div>`
+        <div class="row" style="margin-top:12px"><button class="pri" data-act="go" data-page="relief">${ic('swap')} Urus relief untuk tarikh ini</button></div>`
       : '<div class="empty">Tiada guru tidak hadir pada tarikh ini.</div>'}
     </div>
   </div>`;
@@ -485,7 +485,7 @@ function reliefList() {
   const s = S(), date = UI.date, T = byId(s.teachers), Sb = byId(s.subjects), C = byId(s.classes);
   const needs = Relief.needs(s, date), rel = Object.fromEntries(Relief.reliefsOn(s, date).map(r => [r.key, r]));
   const abs = Relief.absencesOn(s, date);
-  if (!abs.length) return `<div class="card empty">Tiada guru tidak hadir pada ${fmtDate(date)}.<br><br><button data-act="go" data-page="attendance">📝 Rekod ketidakhadiran</button></div>`;
+  if (!abs.length) return `<div class="card empty">Tiada guru tidak hadir pada ${fmtDate(date)}.<br><br><button data-act="go" data-page="attendance">${ic('clipboard')} Rekod ketidakhadiran</button></div>`;
   const done = needs.filter(n => rel[n.key]).length;
   const rows = needs.map(n => {
     const r = rel[n.key], cands = Relief.candidates(s, n), merges = Relief.mergeOptions(s, n);
@@ -510,18 +510,18 @@ function reliefList() {
   <div class="card">
     <div class="row" style="margin-bottom:12px">
       <span><b>${abs.length}</b> guru tidak hadir · <b>${needs.length}</b> waktu perlu ganti · <b style="color:var(--ok)">${done}</b> diagih</span><span class="spacer"></span>
-      <button data-act="clearRelief">Kosongkan</button><button class="pri" data-act="autoRelief">✨ Agih automatik</button>
+      <button data-act="clearRelief">Kosongkan</button><button class="pri" data-act="autoRelief">${ic('sparkles')} Agih automatik</button>
     </div>
     ${needs.length ? `<table class="t"><tr><th>Waktu</th><th>Kelas</th><th>Guru tidak hadir</th><th>Guru ganti (skor)</th><th>Status</th></tr>${rows}</table>`
       : '<div class="empty">Guru yang tidak hadir tiada kelas pada waktu tersebut.</div>'}
   </div>
-  <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Mesej WhatsApp</h2><span class="spacer"></span><button data-act="printRelief">🖨️ Cetak slip</button><button data-act="copyWA">📋 Salin mesej</button><button class="pri" data-act="copyWALink">📋 Salin mesej + pautan guru</button></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Mesej WhatsApp</h2><span class="spacer"></span><button data-act="printRelief">${ic('printer')} Cetak slip</button><button data-act="copyWA">${ic('copy')} Salin mesej</button><button class="pri" data-act="copyWALink">${ic('copy')} Salin mesej + pautan guru</button></div>
     <pre class="wa" id="waText">${esc(Relief.message(s, date))}</pre></div>
   ${shareCard()}`;
 }
 
 function shareCard() {
-  return `<div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">📱 Pautan guru (baca sahaja)</h2><span class="spacer"></span>
+  return `<div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">${ic('phone')} Pautan guru (baca sahaja)</h2><span class="spacer"></span>
       <button data-act="openLink">Buka</button><button class="pri" data-act="copyLink">Salin pautan</button></div>
     <p class="mute" style="margin:0 0 8px">Guru buka pautan, pilih nama sekali, dan nampak jadual sendiri, tugas relief (${Share.RELIEF_DAYS} hari akan datang) dan jadual kelas. Tiada akaun atau kata laluan.
       Pautan ialah salinan pada masa ia dijana, jadi <b>hantar pautan baharu selepas ada perubahan</b> (cth. setiap pagi bersama mesej relief).</p>
@@ -550,7 +550,7 @@ function reliefStats() {
   const avg = active.length ? (total / active.length).toFixed(1) : 0;
   return `<div class="card">
     <div class="row" style="margin-bottom:12px"><h2 style="margin:0">${monthLabel(ym)}</h2><input type="month" value="${ym}" data-chg="month"><span class="spacer"></span>
-      <span class="mute">${total} waktu relief · purata ${avg} seorang</span><button data-act="csv">⬇️ Muat turun CSV</button></div>
+      <span class="mute">${total} waktu relief · purata ${avg} seorang</span><button data-act="csv">${ic('download')} Muat turun CSV</button></div>
     <table class="t"><tr><th>Guru</th><th style="width:45%"></th><th>Waktu</th><th>Kali</th></tr>
     ${rows.map(r => `<tr><td>${esc(r.teacher.name)} ${r.teacher.noRelief || r.teacher.role ? `<small>${esc(r.teacher.role || 'dikecualikan')}</small>` : ''}</td>
       <td><div class="bar" style="width:${(r.periods / max) * 100}%;${r.periods > avg * 1.5 && r.periods > 2 ? 'background:#f59e0b' : ''}"></div></td><td><b>${r.periods}</b></td><td>${r.count}</td></tr>`).join('')}
@@ -606,7 +606,7 @@ PAGES.settings = () => {
   <div class="row" style="margin-bottom:16px"><button class="pri" type="submit">Simpan tetapan</button></div>
   </form>
   <div class="card"><h2>Data</h2><p class="mute">Data disimpan dalam pelayar ini sahaja. Eksport sandaran secara berkala.</p>
-    <div class="row"><button data-act="export">⬇️ Eksport sandaran (JSON)</button><label class="btn">⬆️ Import sandaran<input type="file" accept=".json" data-chg="import" hidden></label>
+    <div class="row"><button data-act="export">${ic('download')} Eksport sandaran (JSON)</button><label class="btn">${ic('upload')} Import sandaran<input type="file" accept=".json" data-chg="import" hidden></label>
     <span class="spacer"></span><button data-act="loadSample">Muat data contoh</button><button class="danger" data-act="resetAll">Kosongkan semua data</button></div></div>`;
 };
 

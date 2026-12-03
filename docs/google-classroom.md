@@ -1,4 +1,4 @@
-# Sambung Jadual Pintar ke Google Classroom
+# Sambung TadbirHub ke Google Classroom
 
 Panduan ini untuk pentadbir atau juruteknik sekolah. Ia perlu dibuat **sekali sahaja**.
 
@@ -49,7 +49,7 @@ Buka **Tetapan → Google Classroom**, pilih **Simulasi**, kemudian simpan. Semu
 
 Akaun DELIMa diurus oleh pentadbir Google Workspace KPM. Mereka mungkin menyekat aplikasi pihak ketiga yang belum diluluskan. Sebelum guru mula, minta JPN atau PPD supaya Client ID di atas dibenarkan (*App access control → Trusted*). Jika disekat, guru akan melihat mesej "Access blocked" semasa log masuk.
 
-## 5. Tetapan dalam Jadual Pintar
+## 5. Tetapan dalam TadbirHub
 
 Buka **Tetapan → Google Classroom (penghantaran ke JPN)**:
 
@@ -75,4 +75,4 @@ Buka **Tetapan → Google Classroom (penghantaran ke JPN)**:
 ## Had semasa (demo tempatan)
 
 - Rekod "Dihantar ke JPN" disimpan dalam pelayar ini sahaja, sama seperti data lain dalam demo.
-- Jika JPN bersetuju supaya tugasan dicipta oleh Jadual Pintar sendiri, laman boleh menyerahkan secara automatik tanpa guru membuka Classroom. Ini memerlukan pelayan (contohnya Supabase).
+- Jika JPN bersetuju supaya tugasan dicipta oleh TadbirHub sendiri, laman boleh menyerahkan secara automatik tanpa guru membuka Classroom. Ini memerlukan pelayan (contohnya Supabase).
