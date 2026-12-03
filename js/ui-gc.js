@@ -28,7 +28,7 @@ function rptDoc(s, subjectId, level) {
   const r = rptFind(s, subjectId, level), sb = byId(s.subjects)[subjectId], lw = levelWord(Auth.me.school.type);
   const items = r ? [...r.items].sort((a, b) => a.week - b.week) : [];
   return `<!doctype html><html><head><meta charset="utf-8"><title>RPT ${esc(sb?.name)} ${lw} ${level}</title><style>body{font:12px Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px;margin:0}table{border-collapse:collapse;width:100%;margin-top:14px}th,td{border:1px solid #bbb;padding:5px 7px;vertical-align:top;text-align:left}th{background:#f1f1f1}</style></head><body>
-    <h1>${esc(s.school.name)}</h1><p>Rancangan Pengajaran Tahunan · <b>${esc(sb?.name)}</b> · ${lw} ${level} · Sesi bermula ${fmtDate(s.school.yearStart)}</p>
+    ${schoolLetterhead(s, `Rancangan Pengajaran Tahunan · <b>${esc(sb?.name)}</b> · ${lw} ${level} · Sesi bermula ${fmtDate(s.school.yearStart)}`)}
     <table><tr><th>Minggu</th><th>Tarikh</th>${RPT_FIELDS.map(([, l]) => `<th>${l}</th>`).join('')}</tr>
     ${items.map(i => `<tr><td>${i.week}</td><td>${weekRange(i.week)}</td>${RPT_FIELDS.map(([k]) => `<td>${esc(i[k] || '').replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}</table>
     <p style="color:#666;margin-top:16px">Dikemas kini ${r?.updatedAt ? new Date(r.updatedAt).toLocaleString('ms-MY') : '-'} · Disediakan oleh TadbirHub</p></body></html>`;

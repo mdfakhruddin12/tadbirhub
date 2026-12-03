@@ -39,8 +39,8 @@ Tanpa Supabase, TadbirHub berjalan sebagai **demo tempatan**: akaun dan data han
 
 - Migrasi `0002_ppki.sql`: jadual `ppki_data` (satu baris setiap sekolah) dan medan PPKI dalam `profiles`.
 - **Boleh buka:** Guru Besar / Pengetua, GPK Pendidikan Khas, guru yang ditanda PPKI.
-- **Boleh ubah:** Guru Besar / Pengetua, GPK Pendidikan Khas dan seorang **Penyelaras Jadual PPKI**. Guru PPKI lain hanya melihat.
-- **Urus pasukan:** GPK Pendidikan Khas (atau Guru Besar / Pengetua) dalam tab *Pasukan PPKI*, melalui fungsi `set_ppki_member`, `set_ppki_incharge` dan `clear_ppki_incharge`.
+- **Boleh ubah:** GPK Pendidikan Khas dan seorang **Penyelaras Jadual PPKI** sahaja. Guru Besar / Pengetua dan guru PPKI lain hanya melihat (migrasi `0003_ppki_gpk_only.sql`).
+- **Urus pasukan:** GPK Pendidikan Khas sahaja, dalam tab *Pasukan PPKI*, melalui fungsi `set_ppki_member`, `set_ppki_incharge` dan `clear_ppki_incharge`.
 - **Relief:** tandakan *Guru PPKI* dan *Kelas PPKI* dalam Data sekolah. Relief PPKI hanya diberi kepada guru PPKI, dan guru PPKI tidak diberi relief perdana.
 - **Data lama KP27:** buka Jadual PPKI sebagai GPK Pendidikan Khas atau Penyelaras, kemudian *Import Sandaran (JSON)* sekali.
 

@@ -9,6 +9,38 @@ const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 
 function commit(msg) { Store.save(); render(); if (msg) toast(msg); }
+
+/* ---------- school details (Tetapan → Maklumat sekolah) ---------- */
+/** Only a PNG/JPEG/WebP data URL made by our own canvas is shown; anything else (e.g. edited via the API) is ignored. */
+const schoolLogo = s => (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s.school.logo || '') ? s.school.logo : '');
+/** Letterhead for printed / exported documents: logo, name, address, phone, fax. */
+function schoolLetterhead(s, title = '') {
+  const sc = s.school, logo = schoolLogo(s);
+  const contact = [sc.phone && `Tel: ${esc(sc.phone)}`, sc.fax && `Faks: ${esc(sc.fax)}`, sc.email && `E-mel: ${esc(sc.email)}`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+  return `<table style="border-collapse:collapse;width:100%;margin:0 0 14px;border-bottom:2px solid #333"><tr>
+    ${logo ? `<td style="width:76px;border:0;padding:0 12px 10px 0;vertical-align:middle"><img src="${logo}" alt="" style="max-width:72px;max-height:72px;display:block"></td>` : ''}
+    <td style="border:0;padding:0 0 10px;vertical-align:middle"><div style="font-size:18px;font-weight:bold">${esc(sc.name)}</div>
+      ${sc.address ? `<div style="font-size:12px;color:#333">${esc(sc.address).replace(/\n/g, ', ')}</div>` : ''}
+      ${contact ? `<div style="font-size:12px;color:#333">${contact}</div>` : ''}
+      ${title ? `<div style="font-size:13px;margin-top:4px">${title}</div>` : ''}</td></tr></table>`;
+}
+/** Shrinks an uploaded image to at most 256 px and re-encodes it as PNG (keeps transparency, drops any SVG script). */
+function readLogo(file) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type)) return reject(new Error('Pilih fail imej PNG, JPG, WebP, GIF atau SVG.'));
+    if (file.size > 5 * 1024 * 1024) return reject(new Error('Fail logo terlalu besar (maksimum 5 MB).'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 256 / Math.max(img.naturalWidth || 256, img.naturalHeight || 256));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round((img.naturalWidth || 256) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 256) * k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Imej tidak dapat dibaca.')); };
+    img.src = url;
+  });
+}
 let toastTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 2800); }
 function openModal(html) { $('#modalBox').innerHTML = html; $('#modal').hidden = false; $('#modalBox input:not([type=checkbox]), #modalBox textarea')?.focus(); }
@@ -52,6 +84,9 @@ function render() {
   const allowed = NAV.filter(n => n[3]());
   if (!allowed.some(n => n[0] === UI.page)) UI.page = 'dashboard';
   $('#schoolName').textContent = s.school.name;
+  const logo = schoolLogo(s), brandLogo = $('.side .brand .logo');
+  brandLogo.innerHTML = logo ? `<img src="${logo}" alt="">` : 'TH';
+  brandLogo.classList.toggle('img', !!logo);
   $('#nav').innerHTML = allowed.map(([k, icon, l]) => `<a data-act="go" data-page="${k}" class="${k === UI.page ? 'on' : ''}">${ic(icon)}<span>${l}</span></a>`).join('');
   $('#sideUser').innerHTML = `<div class="who"><b>${esc(m.user.name)}</b><small>${esc(Auth.roleLabel(m.user, m.school))}</small></div><button class="sm" data-act="logout">Log keluar</button>`;
   $('#main').innerHTML = PAGES[UI.page]();
@@ -575,7 +610,7 @@ function printRelief() {
   const rel = Relief.reliefsOn(s, date).sort((a, b) => a.periods[0] - b.periods[0]);
   const w = window.open('', '_blank');
   w.document.write(`<title>Relief ${date}</title><style>body{font:14px system-ui;padding:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px 8px;text-align:left}</style>
-    <h2>${esc(s.school.name)}</h2><h3>Jadual Relief · ${fmtDate(date)}</h3>
+    ${schoolLetterhead(s, `<b>Jadual Relief</b> · ${fmtDate(date)}`)}
     <table><tr><th>Waktu</th><th>Kelas</th><th>Subjek</th><th>Guru tidak hadir</th><th>Guru ganti</th><th>Tandatangan</th></tr>
     ${rel.map(r => `<tr><td>${r.periods.map(p => s.periods[p]?.label).join(', ')}</td><td>${esc(classNames(s, r.classIds))}</td><td>${esc(Sb[r.subjectId]?.short)}</td><td>${esc(T[r.absentTeacherId]?.name)}</td><td>${r.reliefTeacherId ? esc(T[r.reliefTeacherId]?.name) : 'Gabung: ' + esc(C[r.mergeClassId]?.name)}</td><td style="width:120px"></td></tr>`).join('')}
     </table><script>print()<\/script>`);
@@ -598,6 +633,7 @@ PAGES.settings = () => {
     <label class="f"><span>Tarikh mula sesi (Minggu 1)</span><input type="date" name="yearStart" value="${esc(s.school.yearStart)}" ${Auth.can('school') ? '' : 'disabled'}></label>
     <label class="f" style="grid-column:span 2"><span>Alamat laman guru (guru.html yang dihoskan)</span><input name="guruBase" value="${esc(s.school.guruBase || '')}" placeholder="${esc(Share.baseUrl({ school: {} }))}"></label></div>
     <p class="why" style="margin:8px 0 0">Kosongkan untuk guna guru.html di sebelah halaman ini. Untuk guru di telefon, hoskan folder ini (cth. GitHub Pages atau Netlify) dan masukkan alamat guru.html di sini.</p></div>
+  ${schoolDetailsCard(s)}
   <div class="card"><h2>Peraturan relief</h2><div class="form">
     <label class="f"><span>Had relief sehari (waktu, 0 = tiada had)</span><input type="number" min="0" name="maxPerDay" value="${R.maxPerDay}"></label>
     <label class="f"><span>Had relief seminggu (0 = tiada had)</span><input type="number" min="0" name="maxPerWeek" value="${R.maxPerWeek}"></label>
@@ -612,10 +648,28 @@ PAGES.settings = () => {
     <span class="spacer"></span><button data-act="loadSample">Muat data contoh</button><button class="danger" data-act="resetAll">Kosongkan semua data</button></div></div>`;
 };
 
+function schoolDetailsCard(s) {
+  const sc = s.school, ok = Auth.can('school'), dis = ok ? '' : 'disabled', logo = schoolLogo(s);
+  return `<div class="card"><h2>Maklumat sekolah</h2>
+    <p class="mute" style="margin-top:-6px">Dipaparkan pada kepala surat jadual relief, RPH dan RPT yang dicetak atau dihantar.${ok ? '' : ' Hanya Guru Besar / Pengetua boleh mengubahnya.'}</p>
+    <div class="logo-row">
+      <div class="logo-box">${logo ? `<img src="${logo}" alt="Logo sekolah">` : '<span class="mute">Tiada logo</span>'}</div>
+      ${ok ? `<div><label class="btn">${ic('upload')} ${logo ? 'Tukar logo' : 'Muat naik logo'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" data-chg="schoolLogo" hidden></label>
+        ${logo ? '<button type="button" class="danger" data-act="removeLogo">Buang logo</button>' : ''}
+        <p class="why" style="margin:6px 0 0">PNG, JPG, WebP, GIF atau SVG. Imej dikecilkan ke 256 px.</p></div>` : ''}
+    </div>
+    <div class="form" style="margin-top:12px">
+      <label class="f" style="grid-column:1/-1"><span>Alamat</span><textarea name="address" rows="3" maxlength="300" ${dis}>${esc(sc.address || '')}</textarea></label>
+      <label class="f"><span>No. telefon</span><input name="phone" type="tel" maxlength="40" value="${esc(sc.phone || '')}" placeholder="cth. 03-1234 5678" ${dis}></label>
+      <label class="f"><span>No. faks</span><input name="fax" type="tel" maxlength="40" value="${esc(sc.fax || '')}" placeholder="cth. 03-1234 5679" ${dis}></label>
+      <label class="f"><span>E-mel sekolah</span><input name="email" type="email" maxlength="120" value="${esc(sc.email || '')}" ${dis}></label>
+    </div></div>`;
+}
 function saveSettings(form) {
   const s = S(), f = form.elements;
   if (Auth.can('school')) {
     s.school.name = f.schoolName.value.trim() || s.school.name;
+    for (const k of ['address', 'phone', 'fax', 'email']) s.school[k] = f[k].value.trim();
     if (f.yearStart.value) s.school.yearStart = f.yearStart.value;
     Promise.resolve(Auth.updateSchool(Auth.me.school.id, { name: s.school.name })).catch(e => toast(e.message));
   }
@@ -662,7 +716,14 @@ const ACT = {
   csv: reliefCSV,
   export: () => download(`jadual-pintar-${todayISO()}.json`, JSON.stringify(S(), null, 1), 'application/json'),
   loadSample: () => { if (!confirm('Ganti semua data dengan data contoh? Pautan akaun guru kepada nama guru akan terputus.')) return; Store.s = schoolStarter('sample', Auth.me.school); commit('Data contoh dimuat'); },
-  resetAll: () => { if (!confirm('Padam SEMUA data sekolah ini? Tindakan ini tidak boleh dibatalkan. Eksport sandaran dahulu jika perlu.')) return; Store.s = schoolStarter('empty', Auth.me.school); commit('Semua data dikosongkan'); },
+  resetAll: () => {
+    if (!confirm('Padam SEMUA data sekolah ini? Tindakan ini tidak boleh dibatalkan. Eksport sandaran dahulu jika perlu.')) return;
+    const { logo, address, phone, fax, email } = S().school; // school details are not timetable data: keep them
+    Store.s = schoolStarter('empty', Auth.me.school);
+    Object.assign(Store.s.school, { logo, address, phone, fax, email });
+    commit('Semua data dikosongkan');
+  },
+  removeLogo: () => { if (!Auth.can('school') || !confirm('Buang logo sekolah?')) return; delete S().school.logo; commit('Logo dibuang'); },
   logout: () => { Auth.logout(); location.hash = ''; startApp(); },
 };
 const CHG = {
@@ -676,6 +737,11 @@ const CHG = {
     const v = el.value;
     Relief.assign(s, need, v.startsWith('t:') ? { teacherId: v.slice(2) } : v.startsWith('m:') ? { mergeClassId: v.slice(2) } : {});
     commit();
+  },
+  schoolLogo: async el => {
+    const file = el.files[0]; el.value = '';
+    if (!file || !Auth.can('school')) return;
+    try { S().school.logo = await readLogo(file); commit('Logo sekolah disimpan'); } catch (e) { toast(e.message); }
   },
   import: async el => {
     const file = el.files[0]; if (!file) return;

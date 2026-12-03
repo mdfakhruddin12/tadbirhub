@@ -5,8 +5,8 @@
  *   browser's localStorage; edit rights come from the TadbirHub page around it.
  * - Supabase: data lives in table ppki_data (one row per school). The server
  *   decides who may read (PPKI team, GPK Pendidikan Khas, GB / Pengetua) and
- *   who may write (GPK Pendidikan Khas, GB / Pengetua, Penyelaras Jadual PPKI).
- *   Other PPKI teachers see the schedule read-only.
+ *   who may write (GPK Pendidikan Khas, Penyelaras Jadual PPKI only).
+ *   Other PPKI teachers and GB / Pengetua see the schedule read-only.
  * - The stream choice (Rendah / Sederhana) stays personal, as in KP27.
  * ========================================================================= */
 (function () {
@@ -110,10 +110,18 @@
   }
   function queue() { clearTimeout(timer); timer = setTimeout(writeNow, 700); }
 
+  let reverting = false;
   window.saveAllToStorage = function (silent) {
     if (!access.edit) {
-      if (ready && lastJson !== null) applyRemote(JSON.parse(lastJson)); // undo the local change
-      if (silent !== true) showToast('Paparan sahaja: anda tidak boleh mengubah Jadual PPKI.', 'error');
+      // KP27 auto-saves inside its render functions (e.g. renderStep1), and undoing re-renders:
+      // only undo when the data really changed, and never from inside an undo.
+      if (reverting) return;
+      const changed = ready && lastJson !== null && cloudJson() !== lastJson;
+      if (changed) {
+        reverting = true;
+        try { applyRemote(JSON.parse(lastJson)); } finally { reverting = false; }
+      }
+      if (silent !== true || changed) showToast('Paparan sahaja: anda tidak boleh mengubah Jadual PPKI.', 'error');
       return;
     }
     origSave(silent);

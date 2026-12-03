@@ -147,17 +147,17 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
     if (to.pengurusJadual) fail(`${to.name} sudah menjadi Pengurus Jadual.`);
     Object.assign(from, pjStamp(false)); Object.assign(to, pjStamp(true)); put(d); current(); return to;
   }
-  /* PPKI team: managed by GPK Pendidikan Khas (or Guru Besar / Pengetua). One Penyelaras edits Jadual PPKI. */
+  /* PPKI team: managed by GPK Pendidikan Khas only. One Penyelaras edits Jadual PPKI. */
   const ppkiStamp = on => (on ? { ppkiIncharge: true, ppkiBy: me.user.name, ppkiAt: Date.now() } : { ppkiIncharge: false, ppkiBy: null, ppkiAt: null });
   function ppkiTarget(d, id) {
     current();
-    if (!can('ppkiManage')) fail('Hanya GPK Pendidikan Khas atau Guru Besar / Pengetua boleh mengurus pasukan PPKI.');
+    if (!can('ppkiManage')) fail('Hanya GPK Pendidikan Khas boleh mengurus pasukan PPKI.');
     const u = d.users.find(x => x.id === id && x.schoolId === me.school.id); if (!u) fail('Pengguna tidak dijumpai.');
     return u;
   }
   function setPpkiMember(id, on) {
     const d = db(), u = ppkiTarget(d, id);
-    if (on && u.role !== 'guru') fail('Hanya guru ditanda sebagai ahli PPKI. GB / Pengetua dan GPK Pendidikan Khas sudah ada akses.');
+    if (on && u.role !== 'guru') fail('Hanya guru ditanda sebagai ahli PPKI.');
     Object.assign(u, on ? { ppki: true } : { ppki: false, ...ppkiStamp(false) }); put(d); current(); return u;
   }
   function setPpkiIncharge(id) {
@@ -168,7 +168,7 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
     Object.assign(u, ppkiStamp(true)); put(d); current(); return u;
   }
   function clearPpkiIncharge() {
-    current(); if (!can('ppkiManage')) fail('Hanya GPK Pendidikan Khas atau Guru Besar / Pengetua boleh mengurus pasukan PPKI.');
+    current(); if (!can('ppkiManage')) fail('Hanya GPK Pendidikan Khas boleh mengurus pasukan PPKI.');
     const d = db(); d.users.filter(x => x.schoolId === me.school.id && x.ppkiIncharge).forEach(x => Object.assign(x, ppkiStamp(false))); put(d); current();
   }
   async function setPassword(id, password) {
@@ -199,9 +199,9 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
       case 'schedule': return pentadbir || !!m.user.pengurusJadual; // data, timetable, attendance, relief, settings
       case 'report': return pentadbir;                              // RPH reports, review RPH
       case 'teach': return !!m.user.teacherId;                      // own timetable, RPH
-      case 'ppkiManage': return ketua || gpkPpki;                    // PPKI team and its Penyelaras
-      case 'ppkiEdit': return ketua || gpkPpki || (!!m.user.ppki && !!m.user.ppkiIncharge); // Jadual PPKI
-      case 'ppki': return ketua || gpkPpki || !!m.user.ppki;         // open Jadual PPKI (read-only unless ppkiEdit)
+      case 'ppkiManage': return gpkPpki;                             // PPKI matters: GPK Pendidikan Khas only
+      case 'ppkiEdit': return gpkPpki || (!!m.user.ppki && !!m.user.ppkiIncharge); // Jadual PPKI
+      case 'ppki': return ketua || gpkPpki || !!m.user.ppki;         // open Jadual PPKI (GB / Pengetua: read-only)
       default: return false;
     }
   }

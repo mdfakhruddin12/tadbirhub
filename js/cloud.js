@@ -131,7 +131,7 @@ const Cloud = (() => {
       await loadUsers();
       return to;
     },
-    /* PPKI team: GPK Pendidikan Khas (or GB / Pengetua) only; checked again on the server. */
+    /* PPKI team: GPK Pendidikan Khas only; checked again on the server. */
     async setPpkiMember(id, on) { return putUser(ok(await sb.rpc('set_ppki_member', { p_user: id, p_on: !!on }))); },
     async setPpkiIncharge(id) {
       const u = putUser(ok(await sb.rpc('set_ppki_incharge', { p_user: id })));

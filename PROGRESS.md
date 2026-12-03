@@ -58,3 +58,21 @@
 - Checked: site and `ppki/jadual-kp2027.html` return 200; git-ignored `supabase/.test-accounts.local.md` returns 404; live page runs in cloud mode, reaches Supabase, no console errors. Login on the live site not tested.
 - Pending (user): add the Pages URL to Supabase Auth → URL Configuration so e-mail links (reset password) return to the live site.
 - Modified files: `PROGRESS.md`, `TODO.md`
+
+## 2026-12-03 — School details in Tetapan
+- Status: done; tested on localhost in cloud mode (saved to `school_data`, read back).
+- New card "Maklumat sekolah": logo upload (any image → resized to ≤256 px PNG by canvas; SVG script dropped), remove logo, address, phone, fax, school e-mail. Editable by Guru Besar / Pengetua only (`can('school')`); others see it disabled.
+- Logo shows in the sidebar badge. Letterhead (logo, name, address, Tel / Faks / E-mel) on printed relief list, RPH week document and RPT document (also used for Classroom exports).
+- Only `data:image/png|jpeg|webp;base64` logos are rendered (guards against tampered data). "Kosongkan semua data" keeps school details.
+- Modified files: `js/ui.js`, `js/ui-rph.js`, `js/ui-gc.js`, `css/style.css`, `PROGRESS.md`
+
+## 2026-12-03 — PPKI run by GPK Pendidikan Khas only
+- Status: done; migration `0003_ppki_gpk_only.sql` applied (`ppki_gpk_only`).
+- Manage team / Penyelaras: GPK Pendidikan Khas only. Edit Jadual PPKI: GPK Pendidikan Khas + Penyelaras. Guru Besar / Pengetua: open read-only.
+- Tests: Pengetua → view only, no team tab, frame "Paparan sahaja", team RPC refused, insert blocked by RLS. GPK PK (simulated in a rolled-back transaction) → view/edit/manage true.
+- Modified files: `supabase/migrations/0003_ppki_gpk_only.sql` (new), `js/auth.js`, `js/cloud.js`, `js/ui-ppki.js`, `ppki/ppki-sync.js`, `docs/supabase.md`, `PROGRESS.md`
+
+## 2026-12-03 — Fix: Jadual PPKI view-only loop
+- Bug: `RangeError: Maximum call stack size exceeded` for view-only users. KP27 `renderStep1` auto-saves on each render; the view-only guard reverted + re-rendered, which saved again (endless loop).
+- Fix (`ppki/ppki-sync.js`): undo only when data really changed, and never from inside an undo (`reverting` flag).
+- Tested as Pengetua (view-only): steps 0/1/2 switch with no errors; a viewer edit is still undone with the "Paparan sahaja" toast.

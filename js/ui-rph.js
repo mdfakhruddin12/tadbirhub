@@ -209,7 +209,7 @@ function rphWeekDoc(s, tid, ws, { statuses = null } = {}) {
   const T = byId(s.teachers), Sb = byId(s.subjects), L = byId(s.lessons);
   const slots = teacherSlots(s, tid, ws).filter(sl => { const r = rphFor(s, tid, sl.key); return r && (!statuses || statuses.includes(r.status)); });
   return `<!doctype html><html><head><meta charset="utf-8"><title>RPH ${esc(T[tid]?.name)} ${ws}</title><style>body{font:13px Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px;margin:0}h2{font-size:15px;margin:22px 0 6px;border-top:2px solid #333;padding-top:10px}table{border-collapse:collapse;width:100%}td{border:1px solid #bbb;padding:5px 8px;vertical-align:top}td.k{width:180px;background:#f4f4f4;font-weight:bold}</style></head><body>
-    <h1>${esc(s.school.name)}</h1><p>Rancangan Pengajaran Harian · <b>${esc(T[tid]?.name)}</b> · ${weekLabel(ws)}</p>
+    ${schoolLetterhead(s, `Rancangan Pengajaran Harian · <b>${esc(T[tid]?.name)}</b> · ${weekLabel(ws)}`)}
     ${slots.map(sl => { const r = rphFor(s, tid, sl.key), l = L[sl.lessonId]; return `<h2>${fmtDate(sl.date)} · ${esc(Sb[l.subjectId]?.name)} · ${esc(classNames(s, l.classIds))} · ${slotTime(sl)}</h2>
       <table>${RPH_FIELDS.map(([k, label]) => `<tr><td class="k">${label}</td><td>${esc(r.fields[k] || '').replace(/\n/g, '<br>')}</td></tr>`).join('')}<tr><td class="k">Status</td><td>${RPH_STATUS[r.status][0]}${r.reviewedBy && r.status === 'disemak' ? ' oleh ' + esc(r.reviewedBy) : ''}${r.ulasan ? ' · Ulasan: ' + esc(r.ulasan) : ''}</td></tr></table>`; }).join('') || '<p>Tiada RPH untuk minggu ini.</p>'}
     </body></html>`;

@@ -3,9 +3,9 @@
    Jadual PPKI (Program Pendidikan Khas Integrasi).
    - "Jadual": the KP27 Pendidikan Khas timetable (ppki/jadual-kp2027.html)
      in a frame. Data in Supabase table ppki_data (ppki/ppki-sync.js).
-   - "Pasukan PPKI": GPK Pendidikan Khas (or GB / Pengetua) marks PPKI
-     teachers and picks ONE Penyelaras Jadual PPKI, who may edit.
-     Other PPKI teachers see the timetable read-only.
+   - "Pasukan PPKI": only GPK Pendidikan Khas marks PPKI teachers and
+     picks ONE Penyelaras Jadual PPKI, who may edit. Other PPKI teachers
+     and Guru Besar / Pengetua see the timetable read-only.
    ========================================================== */
 NAV.splice(NAV.findIndex(n => n[0] === 'users'), 0, ['ppki', 'heart', 'Jadual PPKI', () => Auth.can('ppki')]);
 
@@ -30,7 +30,7 @@ function ppkiTeam() {
   return `
   <div class="card pj-card">
     <div class="row" style="margin-bottom:6px"><h2 style="margin:0">Penyelaras Jadual PPKI</h2><span class="tag">${lead ? '1 dilantik' : 'Belum dilantik'}</span></div>
-    <p class="mute" style="margin:0 0 12px">Seorang guru PPKI boleh mengubah Jadual PPKI. Guru PPKI lain hanya boleh melihat. Hanya GPK Pendidikan Khas (atau ${esc(ROLE_LABEL[ketuaRole(Auth.me.school.type)])}) boleh melantik atau menukar.</p>
+    <p class="mute" style="margin:0 0 12px">Seorang guru PPKI boleh mengubah Jadual PPKI. Guru PPKI lain hanya boleh melihat. Hanya GPK Pendidikan Khas boleh melantik atau menukar.</p>
     ${lead ? `<table class="t"><tr><td><b>${esc(lead.name)}</b><br><small>${esc(lead.email)}</small></td>
       <td class="mute" style="font-size:12px">Dilantik ${when(lead)}${lead.ppkiBy ? ` oleh ${esc(lead.ppkiBy)}` : ''}</td>
       <td style="text-align:right"><button class="sm danger" data-act="ppkiClear">Batal lantikan</button></td></tr></table>` : ''}
@@ -48,7 +48,7 @@ function ppkiTeam() {
       <td><label class="chk"><input type="checkbox" data-chg="ppkiMember" data-id="${u.id}" ${u.ppki ? 'checked' : ''}> PPKI</label></td>
       <td>${u.ppkiIncharge ? '<span class="tag acc">Penyelaras</span>' : u.ppki ? '<small class="mute">Paparan sahaja</small>' : '<small class="mute">—</small>'}</td></tr>`).join('')}</table>`
       : '<div class="empty" style="padding:16px">Tiada akaun guru yang aktif.</div>'}
-    ${others.length ? `<p class="why" style="margin-top:10px">Akses penuh tanpa perlu ditanda: ${others.map(u => esc(u.name)).join(', ')}.</p>` : ''}
+    ${others.length ? `<p class="why" style="margin-top:10px">Boleh membuka tanpa perlu ditanda: ${others.map(u => `${esc(u.name)} (${u.gpkTitle === PPKI_GPK ? 'urus &amp; ubah' : 'paparan sahaja'})`).join(', ')}.</p>` : ''}
   </div>`;
 }
 
