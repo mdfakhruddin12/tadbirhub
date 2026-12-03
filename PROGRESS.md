@@ -51,3 +51,10 @@
 - Relief: new checkboxes "Guru PPKI" (teacher) and "Kelas PPKI" (class). A PPKI class or PPKI teacher's lesson only gets PPKI relief teachers; perdana never gets PPKI teachers; merge only with classes of the same kind.
 - Tests: in-charge teacher saves; viewer sees banner, local edit reverted, REST update 0 rows; non-member: no nav, select empty, insert blocked by RLS, frame shows gate; teacher cannot call team RPCs; direct `profiles.ppki` update denied. Relief pools checked with crafted needs. Test rows/flags removed afterwards.
 - Modified files: `supabase/migrations/0002_ppki.sql` (new), `ppki/jadual-kp2027.html` (new), `ppki/ppki-sync.js` (new), `js/ui-ppki.js` (new), `js/auth.js`, `js/cloud.js`, `js/app.js`, `js/relief.js`, `js/ui.js`, `js/ui-auth.js` (demo GPK Pendidikan Khas account), `js/icons.js`, `css/style.css`, `index.html`, `docs/supabase.md`, `TODO.md`
+
+## 2026-12-03 — GitHub Pages hosting
+- Status: live at https://mdfakhruddin12.github.io/tadbirhub/ (public repo `mdfakhruddin12/tadbirhub`, Pages from `main` /).
+- Installed GitHub CLI 2.106.0 (winget); user signed in with `gh auth login`.
+- Checked: site and `ppki/jadual-kp2027.html` return 200; git-ignored `supabase/.test-accounts.local.md` returns 404; live page runs in cloud mode, reaches Supabase, no console errors. Login on the live site not tested.
+- Pending (user): add the Pages URL to Supabase Auth → URL Configuration so e-mail links (reset password) return to the live site.
+- Modified files: `PROGRESS.md`, `TODO.md`
