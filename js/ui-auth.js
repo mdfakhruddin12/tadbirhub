@@ -24,11 +24,11 @@ function schoolStarter(kind, school) {
   return s;
 }
 
-function authErr(msg) { const e = $('#authErr'); if (!e) return toast(msg); e.textContent = msg; e.hidden = !msg; }
+function authErr(msg, info = false) { const e = $('#authErr'); if (!e) return toast(msg); e.textContent = msg; e.hidden = !msg; e.classList.toggle('info', info); }
 async function authTry(fn) {
   const btn = $('#authView button[type=submit]');
   try { if (btn) btn.disabled = true; authErr(''); await fn(); startApp(); }
-  catch (e) { authErr(e.message || String(e)); }
+  catch (e) { authErr(e.message || String(e), !!e.info); } // info: e.g. "check your e-mail"
   finally { if (btn) btn.disabled = false; }
 }
 
@@ -63,13 +63,14 @@ function loginForm() {
       <label class="f"><span>E-mel</span><input name="email" type="email" autocomplete="username" required></label>
       <label class="f"><span>Kata laluan</span><input name="password" type="password" autocomplete="current-password" required></label>
       <button class="pri" type="submit">Log masuk</button>
+      ${Auth.mode === 'cloud' ? '<button type="button" class="sm" data-act="forgotPw" style="justify-self:start">Lupa kata laluan?</button>' : ''}
     </form>
-    <div class="demo-box">
+    ${Auth.mode === 'cloud' ? '' : `<div class="demo-box">
       <b>Cuba akaun demo</b>
       <p class="mute">Sekolah contoh dengan satu akaun bagi setiap peranan. Kata laluan semua akaun: <code>${DEMO_PW}</code></p>
       ${demo ? `<div class="demo-list">${DEMO_ACCOUNTS.map(([name, email, role, , gpk, pj]) => `<button type="button" data-act="demoLogin" data-email="${email}"><b>${esc(ROLE_LABEL[role] === 'GPK' && gpk ? gpk : ROLE_LABEL[role])}${pj ? ' · Pengurus Jadual' : ''}</b><small>${esc(name)} · ${email}</small></button>`).join('')}</div>`
         : '<button type="button" data-act="setupDemo">Sediakan sekolah demo</button>'}
-    </div>`;
+    </div>`}`;
 }
 
 function registerForm() {
@@ -139,7 +140,7 @@ PAGES.users = () => {
     <td>${u.pengurusJadual ? '<span class="tag acc">Pengurus Jadual</span>' : u.role === 'guru' ? '<small class="mute">—</small>' : '<small class="mute">Akses penuh</small>'}</td>
     <td><select data-chg="userTeacher" data-id="${u.id}" style="max-width:190px">${tOpts(u)}</select></td>
     <td><label class="chk"><input type="checkbox" data-chg="userActive" data-id="${u.id}" ${u.active ? 'checked' : ''}> Aktif</label></td>
-    <td style="text-align:right"><button class="sm" data-act="userPw" data-id="${u.id}">Tukar kata laluan</button></td></tr>`).join('');
+    <td style="text-align:right"><button class="sm" data-act="userPw" data-id="${u.id}">${Auth.mode === 'cloud' ? 'Hantar pautan kata laluan' : 'Tukar kata laluan'}</button></td></tr>`).join('');
   return `
   <div class="head"><div><h1>Pengguna</h1><div class="mute">${esc(m.school.name)} · ${SCHOOL_TYPES[m.school.type]} · ${list.length} akaun</div></div></div>
   ${m.school.demo ? '<div class="notice info">Ini sekolah demo. Data dan akaun disimpan dalam pelayar ini sahaja.</div>' : ''}
@@ -156,14 +157,14 @@ PAGES.users = () => {
   ${pjCard(list)}
   <div class="card"><table class="t"><tr><th>Pengguna</th><th>Peranan</th><th>Pengurus Jadual</th><th>Nama dalam jadual</th><th>Status</th><th></th></tr>${rows}</table>
     <p class="why" style="margin-top:10px">"Nama dalam jadual" memautkan akaun kepada guru dalam Data sekolah, supaya pengguna nampak jadual, relief dan RPH sendiri.</p></div>
-  <div class="card"><h2>Cipta akaun</h2>
+  ${Auth.mode === 'cloud' ? '' : `<div class="card"><h2>Cipta akaun</h2>
     <form data-form="createUser"><div class="form">
       <label class="f"><span>Nama</span><input name="name" required></label>
       <label class="f"><span>E-mel</span><input name="email" type="email" required></label>
       <label class="f"><span>Kata laluan sementara</span><input name="password" type="text" minlength="8" required></label>
       <label class="f"><span>Peranan</span><select name="role">${opt('guru', 'Guru', true)}${opt('gpk', 'GPK')}${opt(kRole, ROLE_LABEL[kRole])}</select></label>
       <label class="f"><span>Nama dalam jadual</span><select name="teacherId">${opt('', '— Tiada —', true)}${teachers.filter(t => !linked[t.id]).map(t => opt(t.id, t.name)).join('')}</select></label>
-    </div><div class="row" style="margin-top:12px"><button class="pri" type="submit">Cipta akaun</button><span class="mute">Beritahu pengguna e-mel dan kata laluan ini; mereka boleh minta anda menukarnya.</span></div></form></div>`;
+    </div><div class="row" style="margin-top:12px"><button class="pri" type="submit">Cipta akaun</button><span class="mute">Beritahu pengguna e-mel dan kata laluan ini; mereka boleh minta anda menukarnya.</span></div></form></div>`}`;
 };
 
 /* ---- Pengurus Jadual (appointed by Guru Besar / Pengetua) ---- */
@@ -194,14 +195,14 @@ function pjChangeModal(fromId) {
       <select name="toId" required>${opt('', '— Pilih guru —', true)}${eligible.map(u => opt(u.id, u.name)).join('')}</select></label>
       <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" data-act="closeModal">Batal</button><button class="pri" type="submit">Tukar</button></div></form>`);
 }
-function pjDo(fn, msg) {
-  try { const r = fn(); closeModal(); toast(typeof msg === 'function' ? msg(r) : msg); }
+async function pjDo(fn, msg) {
+  try { const r = await fn(); closeModal(); toast(typeof msg === 'function' ? msg(r) : msg); }
   catch (e) { toast(e.message); }
   render();
 }
 
-function userUpdate(id, patch, msg) {
-  try { Auth.updateUser(id, patch); toast(msg || 'Dikemas kini'); }
+async function userUpdate(id, patch, msg) {
+  try { await Auth.updateUser(id, patch); toast(msg || 'Dikemas kini'); }
   catch (e) { toast(e.message); }
   render();
 }
@@ -210,15 +211,20 @@ Object.assign(ACT, {
   authTab: el => { UI.authTab = el.dataset.tab; renderAuth(); },
   setupDemo: async el => { el.disabled = true; el.textContent = 'Menyediakan…'; await setupDemo(); renderAuth(); },
   demoLogin: el => authTry(() => Auth.login({ email: el.dataset.email, password: DEMO_PW })),
-  checkCode: () => {
+  checkCode: async () => {
     const code = $('#authView [name=code]').value.trim().toUpperCase();
     UI.joinCode = code;
-    const school = Auth.schoolByCode(code);
-    if (!school) { UI.join = null; renderAuth(); return authErr('Kod sekolah tidak dijumpai.'); }
-    const taken = new Set(Auth.users(school.id).map(u => u.teacherId).filter(Boolean));
-    const data = JSON.parse(localStorage.getItem(Store.keyFor(school.id)) || 'null');
-    UI.join = { school, teachers: sortByName(data?.teachers || []).map(t => ({ id: t.id, name: t.name, taken: taken.has(t.id) })) };
+    let found = null;
+    try { found = await Auth.lookupCode(code); } catch (e) { return authErr(e.message); }
+    UI.join = found;
     renderAuth();
+    if (!found) authErr('Kod sekolah tidak dijumpai.');
+  },
+  forgotPw: async () => {
+    const email = $('#authView [name=email]').value.trim() || prompt('E-mel akaun anda:');
+    if (!email) return;
+    try { await Auth.forgotPassword(email); authErr(`Jika ${email} berdaftar, pautan untuk menukar kata laluan telah dihantar.`, true); }
+    catch (e) { authErr(e.message); }
   },
   copyCode: () => copyText(Auth.me.school.code),
   pjChange: el => pjChangeModal(el.dataset.id),
@@ -227,8 +233,18 @@ Object.assign(ACT, {
     if (!confirm(`Batalkan lantikan ${u?.name} sebagai Pengurus Jadual? Akses jadual, kehadiran dan relief akan ditarik balik.`)) return;
     pjDo(() => Auth.revokePJ(el.dataset.id), 'Lantikan Pengurus Jadual dibatalkan');
   },
-  newCode: () => { if (!confirm('Jana kod baharu? Kod lama tidak boleh digunakan lagi.')) return; Auth.newJoinCode(Auth.me.school.id); render(); toast('Kod baharu dijana'); },
+  newCode: async () => {
+    if (!confirm('Jana kod baharu? Kod lama tidak boleh digunakan lagi.')) return;
+    try { await Auth.newJoinCode(Auth.me.school.id); toast('Kod baharu dijana'); } catch (e) { toast(e.message); }
+    render();
+  },
   userPw: async el => {
+    if (Auth.mode === 'cloud') {
+      const u = Auth.users(Auth.me.school.id).find(x => x.id === el.dataset.id);
+      if (!u || !confirm(`Hantar pautan untuk menukar kata laluan ke ${u.email}?`)) return;
+      try { await Auth.setPassword(u.id); toast('Pautan dihantar'); } catch (e) { toast(e.message); }
+      return;
+    }
     const pw = prompt('Kata laluan baharu (min. 8 aksara):');
     if (pw == null) return;
     try { await Auth.setPassword(el.dataset.id, pw); toast('Kata laluan ditukar'); } catch (e) { toast(e.message); }
@@ -250,8 +266,8 @@ Object.assign(SUBMIT, {
   login: f => authTry(() => Auth.login({ email: f.email.value, password: f.password.value })),
   register: f => authTry(async () => {
     if (f.password.value !== f.password2.value) throw new Error('Kata laluan tidak sama.');
-    const m = await Auth.registerSchool({ schoolName: f.schoolName.value, type: f.type.value, name: f.name.value, email: f.email.value, password: f.password.value });
-    Store.saveFor(m.school.id, schoolStarter(f.start.value, m.school));
+    UI.pendingStart = f.start.value; // startApp() builds the starting data for the new school
+    await Auth.registerSchool({ schoolName: f.schoolName.value, type: f.type.value, name: f.name.value, email: f.email.value, password: f.password.value });
   }),
   join: f => authTry(async () => {
     const tSel = f.teacherId, tName = tSel.value ? tSel.options[tSel.selectedIndex].text : '';

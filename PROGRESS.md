@@ -16,3 +16,11 @@
 - Emoji UI icons → inline SVG line icons (`js/icons.js`: `ic(name)`, `hydrateIcons()` for static HTML). Kept on purpose: 🙏/📱 in WhatsApp message text, ★ in select options, ✓ ticks in landing CSS/mock.
 - New look: white sidebar with icon nav and gradient active marker, lavender canvas, soft-shadow cards, segmented tabs, dark pill primary buttons, blurred modal backdrop. Type weights ≤500.
 - Modified files: `js/icons.js` (new), `css/style.css`, `css/guru.css`, `index.html`, `guru.html`, `landing.html`, `js/ui.js`, `js/ui-rph.js`, `js/ui-gc.js`, `js/ui-auth.js`, `js/guru.js`, `js/gclass.js`, `docs/google-classroom.md`, `CLAUDE.md`
+
+## 2026-12-03 — Supabase sign-up/login (prepared, not connected)
+- Status: code ready; Supabase project not created yet (connector not connected).
+- SQL migration: tables `schools`, `profiles`, `school_data`, `rph`, `rpt`, `gc_submissions`; RLS per school and role; column grants; guards (PJ only via functions, ≥1 active ketua, teacher can't approve own RPH, approved RPH locked); RPCs `school_by_code`, `complete_signup`, `regen_join_code`, `appoint_pj`, `revoke_pj`, `change_pj`.
+- Client: `js/config.js` (empty = local demo), `js/cloud.js` (Supabase SDK 2.45.4 pinned with SRI; same Auth API; per-record sync for rph/rpt/gcs). `Auth` is now `let` so it can be swapped.
+- UI: account calls awaited; cloud mode hides demo box and "Cipta akaun", adds "Lupa kata laluan?", sends reset links instead of setting passwords.
+- Testing: local demo login, PJ appoint/revoke, new join code, join lookup, register with sample data — all pass. Cloud mode with dummy URL: SDK loads, UI switches, network error shown in Malay.
+- Modified files: `supabase/migrations/0001_accounts_and_school_data.sql` (new), `js/config.js` (new), `js/cloud.js` (new), `docs/supabase.md` (new), `js/app.js`, `js/auth.js`, `js/ui-auth.js`, `js/ui.js`, `index.html`, `PLAN.md`, `TODO.md`

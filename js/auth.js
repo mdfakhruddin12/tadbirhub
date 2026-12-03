@@ -21,7 +21,7 @@ const GPK_TITLES = {
 const ketuaRole = type => (type === 'rendah' ? 'gb' : 'pengetua');
 const levelWord = type => (type === 'rendah' ? 'Tahun' : 'Tingkatan');
 
-const Auth = (() => {
+let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
   const blank = () => ({ schools: [], users: [] });
   const db = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || blank(); } catch { return blank(); } };
   const put = d => localStorage.setItem(ACC_KEY, JSON.stringify(d));
@@ -153,6 +153,13 @@ const Auth = (() => {
   function updateSchool(id, patch) { const d = db(), s = d.schools.find(x => x.id === id); if (s) { Object.assign(s, patch); put(d); current(); } return s; }
   function newJoinCode(id) { requireKetua(id); return updateSchool(id, { code: newCode() }).code; }
   function demoSchool() { return db().schools.find(s => s.demo) || null; }
+  /** Join form: the school for a code and its teachers (taken = already has an account). */
+  async function lookupCode(code) {
+    const school = schoolByCode(code); if (!school) return null;
+    const taken = new Set(users(school.id).map(u => u.teacherId).filter(Boolean));
+    const data = JSON.parse(localStorage.getItem(Store.keyFor(school.id)) || 'null');
+    return { school, teachers: (data?.teachers || []).map(t => ({ id: t.id, name: t.name, taken: taken.has(t.id) })).sort((a, b) => a.name.localeCompare(b.name)) };
+  }
 
   /* ---- permissions ---- */
   function can(perm, m = me) {
@@ -174,7 +181,7 @@ const Auth = (() => {
   }
 
   return {
-    get me() { return me; }, current, registerSchool, schoolByCode, joinSchool, login, logout,
+    mode: 'local', get me() { return me; }, current, lookupCode, registerSchool, schoolByCode, joinSchool, login, logout,
     users, createUser, seedUser, updateUser, appointPJ, revokePJ, changePJ, setPassword, updateSchool, newJoinCode, demoSchool, can, roleLabel, pwProblem,
     _db: db, _put: put,
   };

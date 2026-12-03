@@ -1,15 +1,27 @@
 'use strict';
-/* Start-up: show login when there is no session, else load that school's data. */
-function startApp() {
+/* Start-up: show login when there is no session, else load that school's data.
+   With js/config.js filled in, accounts and data come from Supabase (js/cloud.js). */
+async function startApp() {
   const m = Auth.current();
   if (!m) {
     document.body.classList.add('auth');
     renderAuth();
+    if (UI.authMsg) { authErr(UI.authMsg); UI.authMsg = ''; }
     return;
   }
   document.body.classList.remove('auth');
   $('#authView').innerHTML = '';
-  if (!Store.load(m.school.id)) { Store.s = schoolStarter('empty', m.school); Store.save(); }
+  let loaded;
+  if (Auth.mode === 'cloud') {
+    $('#main').innerHTML = '<div class="empty">Memuatkan data sekolah…</div>';
+    try { loaded = await Cloud.loadData(m.school.id); }
+    catch (e) { $('#main').innerHTML = `<div class="card notice">${esc(e.message)}</div>`; return; }
+  } else loaded = Store.load(m.school.id);
+  if (!loaded) {
+    Store.s = schoolStarter(UI.pendingStart || 'empty', m.school);
+    UI.pendingStart = null;
+    if (Auth.can('schedule')) Store.save();
+  }
   Store.s.school.name = m.school.name;
   Store.s.school.type = m.school.type;
   UI.date = nextSchoolDay(todayISO());
@@ -20,4 +32,12 @@ function startApp() {
   UI.page = PAGES[p] ? p : 'dashboard';
   render();
 }
-startApp();
+(async () => {
+  try { await Cloud.boot(); }
+  catch (e) { // Supabase is configured but unreachable: never fall back to the local demo silently.
+    document.body.classList.add('auth');
+    $('#authView').innerHTML = `<div class="auth-card notice">${esc(e.message)}</div>`;
+    return;
+  }
+  startApp();
+})();

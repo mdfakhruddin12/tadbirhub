@@ -615,7 +615,7 @@ function saveSettings(form) {
   if (Auth.can('school')) {
     s.school.name = f.schoolName.value.trim() || s.school.name;
     if (f.yearStart.value) s.school.yearStart = f.yearStart.value;
-    Auth.updateSchool(Auth.me.school.id, { name: s.school.name });
+    Promise.resolve(Auth.updateSchool(Auth.me.school.id, { name: s.school.name })).catch(e => toast(e.message));
   }
   s.school.guruBase = f.guruBase.value.trim();
   const R = s.settings.relief;
