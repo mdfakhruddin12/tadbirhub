@@ -210,3 +210,9 @@
 - Linked from the login page header ("Panduan / Guide") and from the app's status pill ("Panduan").
 - Only the guide page is bilingual / has dark mode; the app itself is still Malay, light only.
 - Modified files (KP27 repo): `panduan.html` (new), `index.html`, `cloud-sync.js`, `README.md`; here: `PROGRESS.md`
+
+## 2026-12-05 — KP27 module: new landing page + user reviews
+- Status: built and checked in the local harness (desktop + mobile, BM/EN, light/dark, carousel, auto step tabs, review write/edit/delete, hidden reviews filtered, empty state). Pushed as KP27 commit 6d2d591. The new `reviews` rules must be published in Firebase Console before reviews can be saved.
+- Landing ideas taken from main.bcl.my (functions only; KP27 colours/fonts kept): sticky header + mobile menu, rotating hero word, screen carousel, "Tanpa…" cards, 3-step auto tabs with progress, role cards, feature grid, dark flow section, reviews, FAQ + FAQPage schema, CTA band, footer, back-to-top progress ring.
+- No dummy reviews: only real reviews from active school members are shown.
+- Modified files (KP27 repo): `index.html`, `landing.js` (bilingual auth card), `landing.css` (new), `landing-ui.js` (new), `reviews.js` (new), `jadual-kp2027-pk.html` (loads reviews.js), `firestore.rules` (reviews), `README.md`; here: `PROGRESS.md`
