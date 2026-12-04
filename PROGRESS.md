@@ -203,3 +203,10 @@
 - `relief.js` `printSlip()` rewritten: A4 portrait "JADUAL GURU GANTI (RELIEF)" with school name / logo, date, 4 counters (absent teachers, periods to cover, covered, not yet), "Guru tidak hadir hari ini" line with reason + periods (3–4, 8–9), table per period grouped by absent teacher (Waktu number + time, Subjek, Kelas, Guru Ganti, Nota, T/tangan), uncovered rows shaded with default note "Ketua Kelas / Pengawas", relief duty tally, sign lines (prepared by / GPK), printed time + school address.
 - Button "Slip Relief (PDF)" on both Guru Kosong and Senarai Relief tabs; per-slot "Nota slip" field in Senarai Relief (`appData.relief.notes`, pruned with stale records).
 - Modified files (KP27 repo): `relief.js`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: teachers' guide page
+- Status: done; checked in the browser (desktop + mobile, BM/EN switch, light/dark switch, FAQ open/close). Pushed as KP27 commit 3ec65c1.
+- New `modules/panduan.html` (self-contained, no Tailwind): register as Pentadbir, register as Guru (school code / e-mail invite), what GPK sets after joining, roles, what each tab does, daily leave -> relief flow, outputs, FAQ. Language (BM / EN) and theme (light / dark) toggles saved in localStorage (`kp2027_lang`, `kp2027_theme`); default theme follows the device.
+- Linked from the login page header ("Panduan / Guide") and from the app's status pill ("Panduan").
+- Only the guide page is bilingual / has dark mode; the app itself is still Malay, light only.
+- Modified files (KP27 repo): `panduan.html` (new), `index.html`, `cloud-sync.js`, `README.md`; here: `PROGRESS.md`
