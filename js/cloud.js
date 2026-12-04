@@ -139,6 +139,11 @@ const Cloud = (() => {
       return u;
     },
     async clearPpkiIncharge() { ok(await sb.rpc('clear_ppki_incharge')); await loadUsers(); },
+    /** Teacher leave request: the server appends it to school_data as 'pending' (teachers cannot write school_data). */
+    async submitLeave(a) {
+      return ok(await sb.rpc('submit_leave', { p_date: a.date, p_date_to: a.dateTo || null, p_from: a.from, p_to: a.to, p_reason: a.reason, p_note: a.note || '' }));
+    },
+    async cancelLeave(id) { ok(await sb.rpc('cancel_leave', { p_id: id })); },
     /** In cloud mode nobody sees other people's passwords: send a reset link instead. */
     async setPassword(id) {
       const u = list.find(x => x.id === id); if (!u) fail('Pengguna tidak dijumpai.');
@@ -225,7 +230,19 @@ const Cloud = (() => {
       if (again) { again = false; return flush(); }
     }
     const pending = () => !!timer || !!saving;
-    return { load, queue, flush, reset, pending };
+    /** Pick up changes saved by others (e.g. a teacher's leave request) when there are no local edits waiting.
+        Returns true when Store.s changed. */
+    async function refresh() {
+      const s = Store.s;
+      if (!s || !sid || pending() || JSON.stringify(coreOf(s)) !== snap.core) return false;
+      const core = ok(await sb.from('school_data').select('data').eq('school_id', sid).maybeSingle());
+      if (!core?.data || !Array.isArray(core.data.teachers) || pending() || Store.s !== s) return false;
+      const next = migrate({ ...core.data, rph: s.rph, rpt: s.rpt, gcs: s.gcs }), json = JSON.stringify(coreOf(next));
+      if (json === snap.core) return false;
+      Store.s = next; snap.core = json;
+      return true;
+    }
+    return { load, queue, flush, reset, pending, refresh };
   })();
 
   /** Called once at page load. Returns false when the local demo should run instead. */
@@ -245,9 +262,18 @@ const Cloud = (() => {
       alert(error ? msgFor(error) : 'Kata laluan ditukar.');
     });
     window.addEventListener('beforeunload', e => { if (Data.pending()) { Data.flush(); e.preventDefault(); e.returnValue = ''; } });
+    // Refresh when the tab comes back and every minute; re-render only when nobody is typing or in a dialog.
+    const tick = async () => {
+      if (document.visibilityState !== 'visible' || !me) return;
+      try {
+        if (await Data.refresh() && $('#modal').hidden && !document.activeElement?.matches('input, textarea, select')) render();
+      } catch { /* offline: try again later */ }
+    };
+    document.addEventListener('visibilitychange', tick);
+    setInterval(tick, 60000);
     try { await init(); } catch (e) { me = null; UI.authMsg = e.message; }
     return true;
   }
 
-  return { on, boot, loadData: id => Data.load(id), flush: () => Data.flush(), get client() { return sb; } };
+  return { on, boot, loadData: id => Data.load(id), flush: () => Data.flush(), refresh: () => Data.refresh(), get client() { return sb; } };
 })();

@@ -119,3 +119,25 @@
 - Project was created with `--force` once (wrangler 4.171 otherwise delegates Pages to Workers); later deploys need no flag.
 - Pages redirects `*.html` to clean URLs, so sign-up / reset links use `https://tadbirhub.pages.dev/`: that URL must be in Supabase Redirect URLs.
 - Modified files: `scripts/deploy-cloudflare.ps1` (new), `CLAUDE.md`, `TODO.md`, `PROGRESS.md`
+
+## 2026-12-04 — Modal checkbox fix + Data sekolah CSV import
+- Status: done; tested on localhost with in-memory data (no login, nothing saved to Supabase).
+- Fix: `.modal-box input { width: 100% }` stretched checkboxes ("Kecualikan daripada relief", "Guru PPKI") into wide boxes. Checkboxes/radios now excluded; `label.chk input` stays auto width.
+- `js/ui-csv.js` (new): Data sekolah buttons "Templat CSV" and "Import CSV" for every tab (Guru, Kelas, Subjek, Bilik, Pelajaran, Waktu).
+  - Template = current data (or example rows when empty), UTF-8 with BOM for Excel.
+  - Import matches by name (lessons by subject + classes, periods by label): adds new, updates existing; empty cells keep old values; Ya/Tidak for flags.
+  - References by name or short code; several values in one cell separated by `;` (`,` when the file uses `;` as separator). Delimiter auto-detected (`,` `;` tab); Windows-1252 fallback for non-UTF-8 Excel CSV.
+  - Preview modal shows new / updated / rejected rows with reasons before saving; applied on a copy, then `Engine.reconcile`.
+- Access: same as Data sekolah (`can('schedule')`: GB/Pengetua, GPK, Pengurus Jadual).
+- Modified files: `js/ui-csv.js` (new), `js/ui.js`, `css/style.css`, `index.html`, `PROGRESS.md`
+
+## 2026-12-04 — Leave approval (teachers apply, Pentadbir approves, then relief)
+- Status: done; client tested on localhost with in-memory sample data (no login); server applied to Supabase and tested in rolled-back transactions (teacher, Pengurus Jadual, Pengetua). Security advisor: no new issues.
+- Replaces the short-lived relief-approval step (Pengurus Jadual → Pentadbir approving relief lists): removed from the client; migration `0006` drops its trigger. `0004` / `0005` stay as applied history.
+- Absences get `approval` = `pending` / `approved` / `rejected` (no field = approved, older data), `requestedBy` for teacher requests, `decidedBy` / `decidedAt` / `decisionNote`.
+- Teacher page "Permohonan cuti" (`js/ui-leave.js`): apply (cloud RPC `submit_leave`, validated server-side), list own requests with status / rejection reason, cancel pending (`cancel_leave`).
+- Kehadiran: "Menunggu kelulusan" card; Pentadbir "Lulus" / "Tolak" (reason); Pengurus Jadual records go to approval, Pentadbir records approved at once; Pentadbir cannot decide on their own leave; calendar shows pending with a dashed tag.
+- Relief: only approved absences create needs; teachers with pending leave are never relief candidates; dashboard and Relief page show pending counts.
+- Cloud: school data refreshes on tab focus and every 60 s when there are no unsaved local edits (so new requests appear without reloading).
+- Supabase `0006_leave_approval.sql`: trigger `school_data_absence_guard` (only Pentadbir approve; teachers' pending requests survive older-copy saves; approvals survive Pengurus Jadual older-copy saves), RPCs `submit_leave`, `cancel_leave`.
+- Modified files: `js/ui-leave.js` (new), `js/relief.js`, `js/ui.js`, `js/auth.js`, `js/cloud.js`, `css/style.css`, `index.html`, `supabase/migrations/0004_relief_approval.sql`, `0005_relief_approval_keep.sql`, `0006_leave_approval.sql` (new), `docs/supabase.md`, `PROGRESS.md`, `TODO.md`

@@ -1,8 +1,13 @@
 'use strict';
 /* ==========================================================
    Kehadiran (absences) + Relief (substitute teachers)
-   absence: { id, teacherId, date, dateTo?, from?, to?, reason, note }
+   absence: { id, teacherId, date, dateTo?, from?, to?, reason, note,
+              approval?, requestedBy?, requestedAt?, decidedBy?, decidedAt?, decisionNote? }
             from/to = period index (null = whole day)
+            approval: 'pending' (teacher applied, or recorded by the Pengurus Jadual)
+                    | 'approved' (by a Pentadbir) | 'rejected'. No field = approved
+                    (records made before approval existed). Only approved absences
+                    need relief; pending ones still keep the teacher off the relief list.
    relief:  { id, key, date, absentTeacherId, lessonId, unit, classIds,
               subjectId, periods[], reliefTeacherId, mergeClassId, status }
    ========================================================== */
@@ -14,10 +19,14 @@ const Relief = (() => {
     if (a.from == null && a.to == null) return true;
     return p >= (a.from ?? 0) && p <= (a.to ?? 999);
   }
-  function absenceAt(s, tid, date, p) {
-    return s.absences.find(a => a.teacherId === tid && inDate(a, date) && (p == null || inPeriod(a, p)));
+  const isApproved = a => !a.approval || a.approval === 'approved';
+  /** `any`: also count leave still waiting for approval (not rejected). */
+  const counts = (a, any) => (any ? a.approval !== 'rejected' : isApproved(a));
+  function absenceAt(s, tid, date, p, any = false) {
+    return s.absences.find(a => a.teacherId === tid && counts(a, any) && inDate(a, date) && (p == null || inPeriod(a, p)));
   }
-  function absencesOn(s, date) { return s.absences.filter(a => inDate(a, date)); }
+  function absencesOn(s, date) { return s.absences.filter(a => isApproved(a) && inDate(a, date)); }
+  function pendingOn(s, date) { return s.absences.filter(a => a.approval === 'pending' && inDate(a, date)); }
 
   function lessonMap(s) { return byId(s.lessons); }
   function teachingAt(s, tid, d, p, L = lessonMap(s)) {
@@ -73,7 +82,7 @@ const Relief = (() => {
       if (t.role && exclude.includes(t.role.trim().toLowerCase())) continue;
       let busy = false;
       for (const p of need.periods) {
-        if (absenceAt(s, t.id, need.date, p) || teachingAt(s, t.id, d, p, L) || today.some(r => r.reliefTeacherId === t.id && r.periods.includes(p))) { busy = true; break; }
+        if (absenceAt(s, t.id, need.date, p, true) || teachingAt(s, t.id, d, p, L) || today.some(r => r.reliefTeacherId === t.id && r.periods.includes(p))) { busy = true; break; }
       }
       if (busy) continue;
       const len = need.periods.length;
@@ -108,7 +117,7 @@ const Relief = (() => {
       if (need.classIds.includes(c.id) || c.level !== level || !!c.ppki !== ppki) continue;
       const ok = need.periods.every(p => {
         const pl = s.placements.find(x => x.day === d && p >= x.start && p < x.start + x.len && L[x.lessonId]?.classIds.includes(c.id));
-        return pl && L[pl.lessonId].teacherIds.every(t => !absenceAt(s, t, need.date, p));
+        return pl && L[pl.lessonId].teacherIds.every(t => !absenceAt(s, t, need.date, p, true));
       });
       if (ok) out.push(c);
     }
@@ -201,5 +210,5 @@ const Relief = (() => {
     }));
   }
 
-  return { inDate, absenceAt, absencesOn, needs, sync, candidates, mergeOptions, assign, auto, clear, message, monthStats, teacherDay, reliefsOn };
+  return { inDate, absenceAt, absencesOn, pendingOn, isApproved, needs, sync, candidates, mergeOptions, assign, auto, clear, message, monthStats, teacherDay, reliefsOn };
 })();

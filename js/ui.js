@@ -114,6 +114,7 @@ PAGES.dashboard = () => {
       <div class="row" style="margin-top:10px"><button data-act="go" data-page="attendance">${ic('clipboard')} Rekod ketidakhadiran</button></div>
     </div>
     <div class="card"><h2>Relief</h2>
+      ${pendingLeaveNote()}
       ${needs.length ? `<p>${needs.length} waktu perlu guru ganti. <b>${done}</b> sudah diagih, <b>${needs.length - done}</b> belum.</p>` : '<div class="empty">Tiada relief diperlukan.</div>'}
       <div class="row"><button class="pri" data-act="go" data-page="relief">${ic('swap')} Urus relief</button></div>
     </div>
@@ -188,8 +189,12 @@ PAGES.data = () => {
   const tabs = Object.entries(DEFS).map(([k, d]) => `<a class="${k === tab ? 'on' : ''}" data-act="dataTab" data-tab="${k}">${d.label} <small>${s[k].length}</small></a>`).join('');
   return `
   <div class="head"><div><h1>Data sekolah</h1><div class="mute">Semua data disimpan automatik dalam pelayar ini.</div></div>
-    <div class="row">${tab === 'teachers' ? '<button data-act="bulkTeachers">Tampal senarai guru</button>' : ''}<button class="pri" data-act="edit" data-kind="${tab}">+ Tambah ${D.label.toLowerCase()}</button></div></div>
+    <div class="row">${tab === 'teachers' ? '<button data-act="bulkTeachers">Tampal senarai guru</button>' : ''}
+      <button data-act="csvTemplate" title="Muat turun templat CSV untuk tab ini">${ic('download')} Templat CSV</button>
+      <label class="btn" title="Import fail CSV untuk tab ini">${ic('upload')} Import CSV<input type="file" accept=".csv,text/csv" data-chg="csvImport" hidden></label>
+      <button class="pri" data-act="edit" data-kind="${tab}">+ Tambah ${D.label.toLowerCase()}</button></div></div>
   <div class="tabs">${tabs}</div>
+  <div class="mute csv-hint">Import CSV: muat turun templat, isi dalam Excel, simpan sebagai CSV, kemudian import. Nama yang sama dikemas kini, nama baharu ditambah. Beberapa nilai dalam satu sel (cth. dua kelas) dipisah dengan ; . Susunan: Subjek, Guru, Kelas, Bilik, kemudian Pelajaran.</div>
   <div class="card">${dataTable(tab)}</div>`;
 };
 
@@ -453,11 +458,13 @@ function runGenerate() {
 /* ================= Kehadiran ================= */
 PAGES.attendance = () => {
   const s = S(), date = UI.date, T = byId(s.teachers), lp = lessonPeriodIdx();
-  const list = Relief.absencesOn(s, date);
+  const list = s.absences.filter(a => Relief.inDate(a, date)).sort((a, b) => (Relief.isApproved(b) - Relief.isApproved(a)));
   const periodOpts = (empty) => opt('', empty, true) + lp.map(i => opt(i, `Waktu ${s.periods[i].label} (${s.periods[i].start})`)).join('');
   return `
-  <div class="head"><div><h1>Kehadiran guru</h1><div class="mute">Rekod guru yang tidak hadir. Relief dikira daripada rekod ini.</div></div></div>
+  <div class="head"><div><h1>Kehadiran guru</h1><div class="mute">Rekod guru yang tidak hadir. Relief dikira daripada rekod yang diluluskan Pentadbir.</div></div></div>
+  ${pendingLeaveCard()}
   <div class="card"><h2>Rekod ketidakhadiran</h2>
+    ${Auth.can('approveLeave') ? '' : '<p class="mute" style="margin-top:0">Rekod anda dihantar kepada Pentadbir untuk kelulusan. Guru juga boleh memohon sendiri di <b>Permohonan cuti</b>.</p>'}
     <form data-form="absence"><div class="form">
       <label class="f"><span>Guru</span><select name="teacherId" required>${opt('', '— Pilih guru —', true)}${sortByName(s.teachers).map(t => opt(t.id, t.name)).join('')}</select></label>
       <label class="f"><span>Tarikh</span><input type="date" name="date" value="${date}" required></label>
@@ -466,15 +473,15 @@ PAGES.attendance = () => {
       <label class="f"><span>Dari waktu</span><select name="from">${periodOpts('Sepanjang hari')}</select></label>
       <label class="f"><span>Hingga waktu</span><select name="to">${periodOpts('Hingga akhir hari')}</select></label>
       <label class="f" style="grid-column:1/-1"><span>Catatan</span><input name="note" placeholder="cth. Kursus di PPD"></label>
-    </div><div class="row" style="margin-top:12px"><button class="pri" type="submit">Rekod</button></div></form>
+    </div><div class="row" style="margin-top:12px"><button class="pri" type="submit">${Auth.can('approveLeave') ? 'Rekod' : 'Rekod &amp; hantar untuk kelulusan'}</button></div></form>
   </div>
   <div class="grid2">
     <div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0">${monthLabel(UI.calMonth)}</h2><span class="spacer"></span>
       <button class="sm" data-act="calMonth" data-n="-1">‹</button><button class="sm" data-act="calMonth" data-n="0">Bulan ini</button><button class="sm" data-act="calMonth" data-n="1">›</button></div>
       ${calendarHTML()}</div>
     <div class="card"><div class="row"><h2 style="margin:0">${fmtDate(date)}</h2><span class="spacer"></span><input type="date" value="${date}" data-chg="date"></div>
-      ${list.length ? `<table class="t" style="margin-top:10px">${list.map(a => `<tr><td><b>${esc(T[a.teacherId]?.name)}</b><br><small>${esc(a.note)}</small></td><td><span class="tag warn">${esc(a.reason)}</span></td><td class="mute">${absWhen(a)}</td>
-        <td style="text-align:right"><button class="sm danger" data-act="delAbsence" data-id="${a.id}">Padam</button></td></tr>`).join('')}</table>
+      ${list.length ? `<table class="t" style="margin-top:10px">${list.map(a => `<tr><td><b>${esc(T[a.teacherId]?.name)}</b><br><small>${esc(a.note)}</small></td><td><span class="tag warn">${esc(a.reason)}</span><br>${leaveTag(a)}${a.decisionNote ? `<div class="why">${esc(a.decisionNote)}</div>` : ''}</td><td class="mute">${absWhen(a)}</td>
+        <td style="text-align:right;white-space:nowrap">${decideButtons(a)} ${a.approval === 'pending' && a.requestedBy ? '' : `<button class="sm danger" data-act="delAbsence" data-id="${a.id}">Padam</button>`}</td></tr>`).join('')}</table>
         <div class="row" style="margin-top:12px"><button class="pri" data-act="go" data-page="relief">${ic('swap')} Urus relief untuk tarikh ini</button></div>`
       : '<div class="empty">Tiada guru tidak hadir pada tarikh ini.</div>'}
     </div>
@@ -490,8 +497,8 @@ function calendarHTML() {
   const today = todayISO();
   for (let n = 1; n <= nDays; n++) {
     const d = iso(new Date(y, m - 1, n)), we = dayIndex(d) < 0;
-    const abs = we ? [] : Relief.absencesOn(s, d);
-    h += `<div class="d ${we ? 'we' : ''} ${d === UI.date ? 'sel' : ''} ${d === today ? 'today' : ''}" data-act="pickDate" data-date="${d}"><b>${n}</b><br>${abs.slice(0, 4).map(a => `<span class="tag warn" title="${esc(T[a.teacherId]?.name)} · ${esc(a.reason)}">${esc(T[a.teacherId]?.short || '?')}</span>`).join('')}${abs.length > 4 ? `<small>+${abs.length - 4}</small>` : ''}</div>`;
+    const abs = we ? [] : s.absences.filter(a => a.approval !== 'rejected' && Relief.inDate(a, d));
+    h += `<div class="d ${we ? 'we' : ''} ${d === UI.date ? 'sel' : ''} ${d === today ? 'today' : ''}" data-act="pickDate" data-date="${d}"><b>${n}</b><br>${abs.slice(0, 4).map(a => `<span class="tag ${Relief.isApproved(a) ? 'warn' : 'pend'}" title="${esc(T[a.teacherId]?.name)} · ${esc(a.reason)}${Relief.isApproved(a) ? '' : ' (menunggu kelulusan)'}">${esc(T[a.teacherId]?.short || '?')}</span>`).join('')}${abs.length > 4 ? `<small>+${abs.length - 4}</small>` : ''}</div>`;
   }
   return h + '</div>';
 }
@@ -501,9 +508,11 @@ function saveAbsence(form) {
   const from = f.from.value === '' ? null : +f.from.value, to = f.to.value === '' ? null : +f.to.value;
   if (from != null && to != null && to < from) return toast('"Hingga waktu" mesti selepas "Dari waktu".');
   if (f.dateTo.value && f.dateTo.value < f.date.value) return toast('"Hingga tarikh" mesti selepas tarikh mula.');
-  s.absences.push({ id: uid('a'), teacherId: f.teacherId.value, date: f.date.value, dateTo: f.dateTo.value || null, from, to, reason: f.reason.value, note: f.note.value.trim() });
+  const approver = Auth.can('approveLeave');
+  s.absences.push({ id: uid('a'), teacherId: f.teacherId.value, date: f.date.value, dateTo: f.dateTo.value || null, from, to, reason: f.reason.value, note: f.note.value.trim(),
+    ...(approver ? { approval: 'approved', decidedBy: Auth.me.user.name, decidedAt: new Date().toISOString() } : { approval: 'pending' }) });
   UI.date = f.date.value; UI.calMonth = UI.date.slice(0, 7);
-  commit('Ketidakhadiran direkod');
+  commit(approver ? 'Ketidakhadiran direkod' : 'Ketidakhadiran direkod dan dihantar kepada Pentadbir untuk kelulusan.');
 }
 
 /* ================= Relief ================= */
@@ -524,7 +533,7 @@ function reliefList() {
   const s = S(), date = UI.date, T = byId(s.teachers), Sb = byId(s.subjects), C = byId(s.classes);
   const needs = Relief.needs(s, date), rel = Object.fromEntries(Relief.reliefsOn(s, date).map(r => [r.key, r]));
   const abs = Relief.absencesOn(s, date);
-  if (!abs.length) return `<div class="card empty">Tiada guru tidak hadir pada ${fmtDate(date)}.<br><br><button data-act="go" data-page="attendance">${ic('clipboard')} Rekod ketidakhadiran</button></div>`;
+  if (!abs.length) return pendingLeaveNote(date) + `<div class="card empty">Tiada ketidakhadiran yang diluluskan pada ${fmtDate(date)}.<br><br><button data-act="go" data-page="attendance">${ic('clipboard')} Rekod ketidakhadiran</button></div>`;
   const done = needs.filter(n => rel[n.key]).length;
   const rows = needs.map(n => {
     const r = rel[n.key], cands = Relief.candidates(s, n), merges = Relief.mergeOptions(s, n);
@@ -551,6 +560,7 @@ function reliefList() {
       <span><b>${abs.length}</b> guru tidak hadir · <b>${needs.length}</b> waktu perlu ganti · <b style="color:var(--ok)">${done}</b> diagih</span><span class="spacer"></span>
       <button data-act="clearRelief">Kosongkan</button><button class="pri" data-act="autoRelief">${ic('sparkles')} Agih automatik</button>
     </div>
+    ${pendingLeaveNote(date)}
     ${needs.length ? `<table class="t"><tr><th>Waktu</th><th>Kelas</th><th>Guru tidak hadir</th><th>Guru ganti (skor)</th><th>Status</th></tr>${rows}</table>`
       : '<div class="empty">Guru yang tidak hadir tiada kelas pada waktu tersebut.</div>'}
   </div>

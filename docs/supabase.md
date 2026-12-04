@@ -44,6 +44,16 @@ Tanpa Supabase, TadbirHub berjalan sebagai **demo tempatan**: akaun dan data han
 - **Relief:** tandakan *Guru PPKI* dan *Kelas PPKI* dalam Data sekolah. Relief PPKI hanya diberi kepada guru PPKI, dan guru PPKI tidak diberi relief perdana.
 - **Data lama KP27:** buka Jadual PPKI sebagai GPK Pendidikan Khas atau Penyelaras, kemudian *Import Sandaran (JSON)* sekali.
 
+## Permohonan cuti dan kelulusan
+
+- **Guru** memohon cuti di *Permohonan cuti* (fungsi `submit_leave`, kerana guru tidak boleh menulis `school_data`). Permohonan yang belum diproses boleh dibatalkan (`cancel_leave`).
+- **Pengurus Jadual** masih boleh merekod ketidakhadiran di *Kehadiran*; rekod itu juga menunggu kelulusan. Rekod oleh **Pentadbir** (Guru Besar / Pengetua / GPK) terus diluluskan.
+- **Pentadbir** meluluskan atau menolak (dengan sebab) di *Kehadiran*. Papan pemuka dan halaman Relief memaparkan jumlah yang menunggu.
+- Relief hanya dikira daripada ketidakhadiran yang **diluluskan**. Guru yang permohonannya masih menunggu tidak dicadangkan sebagai guru ganti.
+- Pelayan menguatkuasakannya (migrasi `0006_leave_approval.sql`, pencetus `school_data_absence_guard`): hanya Pentadbir boleh meluluskan; permohonan guru yang belum diproses tidak hilang walaupun orang lain menyimpan salinan lama; kelulusan kekal jika Pengurus Jadual menyimpan salinan lama.
+- Migrasi `0004` / `0005` (kelulusan relief) telah digantikan oleh `0006`.
+- Rekod lama (sebelum ciri ini) dikira sudah diluluskan.
+
 ## Had semasa (fasa 1)
 
 - `school_data` disimpan sebagai satu dokumen. Jika dua pentadbir mengubah data pada masa yang sama, simpanan terakhir menang. Muat semula laman untuk melihat perubahan orang lain, kerana tiada kemas kini masa nyata lagi.

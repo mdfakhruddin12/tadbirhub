@@ -177,6 +177,19 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
     requireKetua(u.schoolId);
     u.salt = uid('salt'); u.passHash = await hash(password, u.salt); put(d);
   }
+  /* Teacher leave requests (local demo: same browser storage). Cloud mode uses the submit_leave / cancel_leave RPCs. */
+  function submitLeave(a) {
+    current(); const tid = me.user.teacherId; if (!tid) fail('Akaun anda belum dipautkan kepada nama guru.');
+    const rec = { id: uid('a'), teacherId: tid, date: a.date, dateTo: a.dateTo || null, from: a.from, to: a.to, reason: a.reason, note: a.note || '',
+      approval: 'pending', requestedBy: me.user.id, requestedAt: new Date().toISOString() };
+    Store.s.absences.push(rec); Store.save(); return rec;
+  }
+  function cancelLeave(id) {
+    current();
+    const i = Store.s.absences.findIndex(a => a.id === id && a.requestedBy === me.user.id && a.approval === 'pending');
+    if (i < 0) fail('Permohonan tidak dijumpai atau sudah diproses.');
+    Store.s.absences.splice(i, 1); Store.save();
+  }
   function updateSchool(id, patch) { const d = db(), s = d.schools.find(x => x.id === id); if (s) { Object.assign(s, patch); put(d); current(); } return s; }
   function newJoinCode(id) { requireKetua(id); return updateSchool(id, { code: newCode() }).code; }
   function demoSchool() { return db().schools.find(s => s.demo) || null; }
@@ -198,6 +211,7 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
       case 'school': return ketua;                                  // rename school, session start
       case 'schedule': return pentadbir || !!m.user.pengurusJadual; // data, timetable, attendance, relief, settings
       case 'report': return pentadbir;                              // RPH reports, review RPH
+      case 'approveLeave': return pentadbir;                        // approve teachers' leave before relief is assigned
       case 'teach': return !!m.user.teacherId;                      // own timetable, RPH
       case 'ppkiManage': return gpkPpki;                             // PPKI matters: GPK Pendidikan Khas only
       case 'ppkiEdit': return gpkPpki || (!!m.user.ppki && !!m.user.ppkiIncharge); // Jadual PPKI
@@ -214,7 +228,7 @@ let Auth = (() => { // `let`: js/cloud.js swaps in the Supabase version
 
   return {
     mode: 'local', get me() { return me; }, current, lookupCode, registerSchool, schoolByCode, joinSchool, login, logout,
-    users, createUser, seedUser, updateUser, appointPJ, revokePJ, changePJ, setPpkiMember, setPpkiIncharge, clearPpkiIncharge, setPassword, updateSchool, newJoinCode, demoSchool, can, roleLabel, pwProblem,
+    users, createUser, seedUser, updateUser, appointPJ, revokePJ, changePJ, setPpkiMember, setPpkiIncharge, clearPpkiIncharge, submitLeave, cancelLeave, setPassword, updateSchool, newJoinCode, demoSchool, can, roleLabel, pwProblem,
     _db: db, _put: put,
   };
 })();
