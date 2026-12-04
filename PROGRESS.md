@@ -112,3 +112,10 @@
 - Status: done; checked on localhost (Tailwind styles applied, 71 lucide icons rendered, no new console errors).
 - `ppki/jadual-kp2027.html`: `cdn.tailwindcss.com` -> `cdn.tailwindcss.com/3.4.17` (same version @latest served; that CDN sends no CORS header, so no SRI). `unpkg.com/lucide@latest` -> `cdn.jsdelivr.net/npm/lucide@1.87.0/dist/umd/lucide.min.js` with SRI sha384 + crossorigin.
 - Modified files: `ppki/jadual-kp2027.html`, `TODO.md`, `PROGRESS.md`
+
+## 2026-12-04 — Cloudflare Pages hosting
+- Status: done; live at https://tadbirhub.pages.dev/ (cloud mode on, logo loads, no console errors).
+- `scripts/deploy-cloudflare.ps1`: exports git HEAD web files only (`index.html`, `landing.html`, `guru.html`, `assets`, `css`, `js`, `ppki`) to a temp folder and runs `wrangler@4.171.0 pages deploy` (project `tadbirhub`, branch `main`). Local-only files (test accounts, `modules/`, docs, `.claude`) are never uploaded; checked live (unknown paths fall back to index.html).
+- Project was created with `--force` once (wrangler 4.171 otherwise delegates Pages to Workers); later deploys need no flag.
+- Pages redirects `*.html` to clean URLs, so sign-up / reset links use `https://tadbirhub.pages.dev/`: that URL must be in Supabase Redirect URLs.
+- Modified files: `scripts/deploy-cloudflare.ps1` (new), `CLAUDE.md`, `TODO.md`, `PROGRESS.md`
