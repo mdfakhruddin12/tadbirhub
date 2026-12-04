@@ -141,3 +141,59 @@
 - Cloud: school data refreshes on tab focus and every 60 s when there are no unsaved local edits (so new requests appear without reloading).
 - Supabase `0006_leave_approval.sql`: trigger `school_data_absence_guard` (only Pentadbir approve; teachers' pending requests survive older-copy saves; approvals survive Pengurus Jadual older-copy saves), RPCs `submit_leave`, `cancel_leave`.
 - Modified files: `js/ui-leave.js` (new), `js/relief.js`, `js/ui.js`, `js/auth.js`, `js/cloud.js`, `css/style.css`, `index.html`, `supabase/migrations/0004_relief_approval.sql`, `0005_relief_approval_keep.sql`, `0006_leave_approval.sql` (new), `docs/supabase.md`, `PROGRESS.md`, `TODO.md`
+
+## 2026-12-04 — Relief guru in KP27 module (`modules/`, separate repo)
+- Status: done and tested on localhost with sample data (KR + KS, partial-day absence, auto, manual pick, merge option, print slip, stats, settings, teacher rename/delete). Committed in the KP27 repo, not yet pushed (push needs the user's OK).
+- New `modules/relief.js` (port of `js/relief.js`): tab "Relief Guru"; Kehadiran (whole day or time range, no approval flow); needs per absent teacher's slots, consecutive slots merged, gabung classes as one need; candidates ranked by aliran / subject / adjacent / knows class minus today / month / load penalties; merge with a class in the same aliran; Agih Automatik; WhatsApp message; print slip; month stats + CSV; rules (limits, weights, excluded teachers). Data in `appData.relief` (synced by cloud-sync).
+- Clash checks use real clock times across KR / KS. Also fixed gabung key separator (`#`) on teacher rename / delete.
+- `ppki/jadual-kp2027.html` (TadbirHub copy) not changed.
+- Modified files (KP27 repo): `relief.js` (new), `jadual-kp2027-pk.html`, `cloud-sync.js`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: accounts, roles, leave (separate from TadbirHub)
+- Status: built and tested on localhost with an in-memory Firebase stand-in (admin / Pembuat Jadual / guru flows, leave -> relief). User enabled Email/Password and published the rules; pushed as KP27 commit 0ef241f, live site serves the new files with no console errors. Real sign-up / roles not yet tested on the live site.
+- Landing `index.html` + `landing.js`: login / register (email+password with verification, Google), reset password, create school (first account = Pentadbir, join code) or join school with code (pending until approved). Old shared doc `jadual/kp2027` copied into the owner's new school on creation.
+- `cloud-sync.js`: per-school data `schools/{id}/data/main`; redirects to login when signed out; roles: Pentadbir & Pembuat Jadual edit, guru read-only (edit controls hidden, local edits reverted); local cache reset when school/user changes.
+- `akaun.js`: tab Cuti (guru PPKI apply, GPK approve/reject, all records), tab Pasukan (approve members, PPKI flag, Pembuat Jadual, link account to timetable name, join code, school name).
+- `relief.js`: in cloud mode absences come from approved leave; pending leave keeps the teacher off the relief list; Pembuat Jadual records go to approval.
+- `firestore.rules`: rewritten for users / joinCodes / schools / members / data / leave with role checks.
+- TadbirHub files unchanged. PDF template change waits for the user's sample.
+- Modified files (KP27 repo): `index.html`, `landing.js` (new), `firebase-init.js` (new), `akaun.js` (new), `cloud-sync.js`, `relief.js`, `jadual-kp2027-pk.html`, `firestore.rules`, `README.md`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: PDF templates from the school's samples
+- Status: done; tested on localhost (KS and KR data, class / teacher / analysis exports). Pushed as KP27 commit de5ec9d.
+- New `modules/print-templates.js` replaces `exportAllClassesPDF` and `exportTeachersPDF`: JW Kelas (big "TINGKATAN 1 (KELAS)" title, Mo–Fr, subject big + teacher bottom-right), JW Guru ("Guru NAME", class big + subject top-left), Analisis ("Jadual Waktu: NAME", school full name, vertical Isnin–Jumaat, Subjek/Jumlah panel + Bil. Pelajaran/Minggu). Letter landscape, merged consecutive slots, R-E-H-A-T column, black Blank, own times where a day differs from Monday (KR), footer "Jadual waktu terjana".
+- School info (full name, short name, address) saved in `appData.schoolInfo`; new Eksport menu item "Maklumat Sekolah"; teacher PDF dialog prefilled from it.
+- Modified files (KP27 repo): `print-templates.js` (new), `jadual-kp2027-pk.html`, `cloud-sync.js`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: leave without approval, Guru Relief role, multi-person duties
+- Status: done; tested on localhost with the in-memory Firebase stand-in (admin assigns duties, guru PPKI submits leave -> approved at once, Guru Relief records absence and saves relief, Pembuat Jadual edits timetable but relief edits are reverted, old relief inside data/main moves to data/relief). Pushed as KP27 commit 274dadc; live site serves the new files. The new `firestore.rules` must be published in the Firebase Console.
+- Leave: the Cuti form saves `status: 'approved'` straight away; no approve / reject; records appear in Relief Guru at once. Guru PPKI and Pentadbir fill the form for themselves; Guru Relief / Pentadbir can record for anyone and delete.
+- New member flag `guruRelief` (Guru Relief): manages Relief Guru. Pembuat Jadual now only edits the timetable. Pasukan tab has a "Lantikan Tugas" card to tick several teachers for each duty.
+- Relief data moved to its own doc `schools/{s}/data/relief` (write: Pentadbir / Guru Relief); `data/main` (write: Pentadbir / Pembuat Jadual) no longer holds relief.
+- Modified files (KP27 repo): `akaun.js`, `cloud-sync.js`, `relief.js`, `landing.js`, `firestore.rules`, `README.md`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: e-mail invites, legacy data owner
+- Status: done; tested on localhost with the in-memory Firebase stand-in (GPK invites an e-mail, that account signs in and becomes an active member with the invited role / PPKI flag, invite is removed). Pushed as KP27 commit a1a5978; the new `firestore.rules` must be published.
+- New `invites/{email}` (lower-case e-mail): GPK creates / cancels in Pasukan → "Jemput melalui E-mel" (role Guru or Pentadbir, PPKI tick). `landing.js` `acceptInvite()` runs on sign-in when the account has no school.
+- Rules: member create allows `status: 'active'` when an invite for the signed-in e-mail names this school, role and PPKI flag. Legacy `jadual/kp2027` read moved from mdfakhruddin376 to santisa0907@gmail.com (user: the kp2027 data is hers).
+- User decision: santisa0907@gmail.com joins school code QT8F7L as Guru; mdfakhruddin376 stays Pentadbir.
+- Landing copy updated (Guru Relief, invites, leave form).
+- Modified files (KP27 repo): `firestore.rules`, `landing.js`, `akaun.js`, `index.html`, `README.md`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: Kod Nama guru, smaller PDF fonts
+- Status: done; tested on localhost (class PDF shows codes, long teacher name title fits, Kod Nama saved / renamed / deleted with teacher). Pushed as KP27 commit 467cb69; live.
+- Direktori Guru card: new "Kod Nama" field (max 12 chars, upper-case, warns on duplicate) saved in `appData.teacherCodes`; used instead of the full name inside the on-screen jadual and the JW Kelas PDF (full name when empty). Moved on rename, removed on delete; read-only users cannot edit it.
+- PDF: titles auto-shrink to fit one line (JW Guru max 26pt, JW Kelas max 30pt); cell text smaller (subject 14pt, class 10pt, analysis code 12pt).
+- Modified files (KP27 repo): `jadual-kp2027-pk.html`, `print-templates.js`, `cloud-sync.js`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: "Guru Kosong" relief view; Cuti permission error
+- Status: done; tested on localhost (guru PPKI submits leave -> Guru Relief sees the absent teacher's periods, picks a free teacher with one click, saved to data/relief). Pushed as KP27 commit 958d2f0.
+- Cuti "Tiada kebenaran": the live Firestore rules are still the first version (leave must be `pending` for guru). Fix = publish the current `firestore.rules`. Error toast now says so.
+- Relief Guru: new default tab "Guru Kosong": one block per absent teacher, columns = their periods that day (time, class, subject, who is assigned), rows = every other teacher sorted by free periods then score; cells show Kosong (click to assign, click again to cancel), Mengajar (class/subject), Relief lain, Tidak hadir, Had relief penuh, Dikecualikan.
+- Modified files (KP27 repo): `relief.js`, `akaun.js`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: editable slot times, notifications, small sync pill
+- Status: done; tested on localhost with the in-memory Firebase stand-in (custom Monday times generated and saved -> grid header / clash intervals use them; remote leave + relief changes show pop-up and bell list; pill collapses / expands). Pushed as KP27 commit 958d2f0.
+- New `slot-times.js`: "Masa Waktu" button in Langkah 3 (Pentadbir / Pembuat Jadual only). Edit start / end per slot for Isnin, Selasa–Khamis, Jumaat; "Jana" fills a day from start time + minutes per period + recess minutes; copy Monday to all; back to template. Saved in `appData.slotTimes[stream]` (shared via cloud), applied to `STREAM_CONFIGS` before render / PDF / clash checks. Slot count and recess column stay fixed; times must be 7.00 am – 6.59 pm.
+- `cloud-sync.js`: status pill now a small dot + bell (click dot to show status / user / Log keluar, remembered). Notifications (pop-up + bell list, last 50 per school/user in localStorage): timetable updated by someone else, Relief Guru updated, relief duty assigned to you, new / deleted leave, new member / join request (GPK), your role or linked name changed.
+- Modified files (KP27 repo): `slot-times.js` (new), `jadual-kp2027-pk.html`, `cloud-sync.js`, `akaun.js`; here: `PROGRESS.md`
