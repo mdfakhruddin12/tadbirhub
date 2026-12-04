@@ -197,3 +197,9 @@
 - New `slot-times.js`: "Masa Waktu" button in Langkah 3 (Pentadbir / Pembuat Jadual only). Edit start / end per slot for Isnin, Selasa–Khamis, Jumaat; "Jana" fills a day from start time + minutes per period + recess minutes; copy Monday to all; back to template. Saved in `appData.slotTimes[stream]` (shared via cloud), applied to `STREAM_CONFIGS` before render / PDF / clash checks. Slot count and recess column stay fixed; times must be 7.00 am – 6.59 pm.
 - `cloud-sync.js`: status pill now a small dot + bell (click dot to show status / user / Log keluar, remembered). Notifications (pop-up + bell list, last 50 per school/user in localStorage): timetable updated by someone else, Relief Guru updated, relief duty assigned to you, new / deleted leave, new member / join request (GPK), your role or linked name changed.
 - Modified files (KP27 repo): `slot-times.js` (new), `jadual-kp2027-pk.html`, `cloud-sync.js`, `akaun.js`; here: `PROGRESS.md`
+
+## 2026-12-04 — KP27 module: relief slip PDF (from the school's aSc Substitution sample)
+- Status: done; tested on localhost (2 absent teachers, some periods assigned, custom note). Pushed as KP27 commit 8ba4034.
+- `relief.js` `printSlip()` rewritten: A4 portrait "JADUAL GURU GANTI (RELIEF)" with school name / logo, date, 4 counters (absent teachers, periods to cover, covered, not yet), "Guru tidak hadir hari ini" line with reason + periods (3–4, 8–9), table per period grouped by absent teacher (Waktu number + time, Subjek, Kelas, Guru Ganti, Nota, T/tangan), uncovered rows shaded with default note "Ketua Kelas / Pengawas", relief duty tally, sign lines (prepared by / GPK), printed time + school address.
+- Button "Slip Relief (PDF)" on both Guru Kosong and Senarai Relief tabs; per-slot "Nota slip" field in Senarai Relief (`appData.relief.notes`, pruned with stale records).
+- Modified files (KP27 repo): `relief.js`; here: `PROGRESS.md`
