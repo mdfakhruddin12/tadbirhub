@@ -216,3 +216,8 @@
 - Landing ideas taken from main.bcl.my (functions only; KP27 colours/fonts kept): sticky header + mobile menu, rotating hero word, screen carousel, "Tanpa…" cards, 3-step auto tabs with progress, role cards, feature grid, dark flow section, reviews, FAQ + FAQPage schema, CTA band, footer, back-to-top progress ring.
 - No dummy reviews: only real reviews from active school members are shown.
 - Modified files (KP27 repo): `index.html`, `landing.js` (bilingual auth card), `landing.css` (new), `landing-ui.js` (new), `reviews.js` (new), `jadual-kp2027-pk.html` (loads reviews.js), `firestore.rules` (reviews), `README.md`; here: `PROGRESS.md`
+
+## 2026-12-05 — KP27 module: emerald + gold rebrand
+- Status: done in landing page, app and guide; checked in the local harness (landing light/dark, app Pilih Aliran + Relief, guide light/dark). Pushed as KP27 commit 777ebb6.
+- How: `tailwind.config` maps `blue` to an emerald scale (600 = #047857) and `indigo` to a gold scale (600 darkened to #8f6a05 for white-text contrast). Violet gradients and slate/navy banners changed to deep green. Print accents and the class-print badge changed to green.
+- Modified files (KP27 repo): `index.html`, `landing.css`, `jadual-kp2027-pk.html`, `panduan.html`, `print-templates.js`, `relief.js`, `akaun.js`, `README.md`; here: `PROGRESS.md`
