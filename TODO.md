@@ -5,7 +5,7 @@
 - [x] Hosting: GitHub Pages https://mdfakhruddin12.github.io/tadbirhub/ (repo mdfakhruddin12/tadbirhub, main /) (2026-12-03)
 - [x] Supabase Auth → URL Configuration: Site URL + Redirect URL = https://mdfakhruddin12.github.io/tadbirhub/index.html (done 2026-12-03)
 - [x] Hosting: Cloudflare Pages https://tadbirhub.pages.dev/ (project tadbirhub, deploy with `scripts/deploy-cloudflare.ps1`) (2026-12-04)
-- [ ] Supabase Auth → URL Configuration: add Redirect URL `https://tadbirhub.pages.dev/**`; set Site URL to `https://tadbirhub.pages.dev/` if Cloudflare is the main address (user, dashboard)
+- [x] Supabase Auth → URL Configuration: add Redirect URL `https://tadbirhub.pages.dev/**`; set Site URL to `https://tadbirhub.pages.dev/` if Cloudflare is the main address (done 2026-12-04)
 - [ ] Decide: keep GitHub Pages too, or turn it off (repo Settings → Pages)
 - [x] Supabase auth code + migration prepared (2026-12-03)
 - [x] Supabase project live + end-to-end tested (2026-12-03)
